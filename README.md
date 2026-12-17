@@ -36,6 +36,18 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 - Persistent specialised agents, agent-specific memory, long-term user memory, routines, browser automation, connected services, and step-by-step visual walkthroughs are not complete. Current annotations are basic, screenshot-relative overlays without scroll anchoring or multi-monitor support.
 - The new top-centre pill is the primary companion surface, but it is an original HeyVex implementation rather than a pixel-perfect HeyClicky recreation; the old companion component remains as legacy code.
 
+## Download the Windows desktop app
+
+The Windows installer is built by the **Verify HeyVex** GitHub Actions workflow. To download it:
+
+1. Open the repository's [Actions page](https://github.com/towerking2010-hue/heyx-vex/actions/workflows/verify.yml).
+2. Open the newest successful **Verify HeyVex** run on the `cleanup/stabilize-foundation` branch (or the release branch when one is published).
+3. Scroll to **Artifacts** and download `heyvex-windows-installer`.
+4. Extract the downloaded ZIP and run the included `.exe` installer. Choose the install location; the installer creates Start Menu and desktop shortcuts.
+5. Launch **HeyVex**. The top-centre pill should appear; use **Alt + Shift + V** to show or hide it. Open the full workspace from the pill.
+
+GitHub Actions artifacts are temporary downloads, not permanent releases. The workflow now retains them for 30 days. The installer is currently unsigned, so Windows SmartScreen may show an unknown-publisher warning. Only install builds downloaded from this repository's own Actions run. A successful CI package confirms that the installer was produced; it does not replace a real install-and-launch test on the target PC.
+
 ## Requirements
 
 - Node.js 20 or newer
