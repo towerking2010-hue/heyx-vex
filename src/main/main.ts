@@ -195,7 +195,7 @@ function registerDesktopControls(): void {
       types: ['screen'],
       thumbnailSize: { width: 1280, height: 720 }
     });
-    const source = sources.find(item => item.display_id === String(primaryDisplay.id)) || sources[0];
+    const source = sources.find(item => item.display_id === String(primaryDisplay.id));
     if (!source || source.thumbnail.isEmpty()) {
       throw new Error('HeyVex could not capture the selected display. Check your operating-system screen recording permissions.');
     }
@@ -264,6 +264,7 @@ function registerDesktopControls(): void {
       noLink: true
     });
     if (approval.response !== 0) return { approved: false, reason: 'The user declined this action.' };
+    if (!computerControlEnabled) return { approved: false, reason: 'Computer control was stopped before the action could run.' };
 
     await executeWindowsAction(desktopAction);
     return { approved: true, action: desktopAction };
