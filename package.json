@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "dev:server": "tsx watch src/server.ts",
-    "dev:electron": "npm run build:main && concurrently -k \"npm:dev:server\" \"npm:dev\" \"wait-on tcp:3000 && electron .\"",
+    "dev:electron": "npm run generate:icons && npm run build:main && concurrently -k \"npm:dev:server\" \"npm:dev\" \"wait-on tcp:3000 && electron .\"",
     "build:ui": "vite build",
     "build:main": "tsc -p tsconfig.electron.json",
     "build": "npm run build:ui && npm run build:main",
