@@ -120,12 +120,11 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           const toolCalls = assistantMessage?.tool_calls || [];
           if (toolCalls.length) {
             apiMessages.push(assistantMessage);
-            if (actionsTaken >= 4) {
-              for (const toolCall of toolCalls) apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Action limit reached. Stop using computer tools and explain the current state.' });
-              answer = 'I paused after four computer actions. Please review the screen and tell me what you would like to do next.';
-              break;
-            }
             for (const toolCall of toolCalls) {
+              if (actionsTaken >= 4) {
+                apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Action limit reached. Stop using computer tools and explain the current state.' });
+                continue;
+              }
               if (toolCall.function?.name !== 'computer_action') {
                 apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Unsupported tool.' });
                 continue;
@@ -138,6 +137,10 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
                 apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'The action failed: ' + (actionError instanceof Error ? actionError.message : 'unknown error') });
               }
               actionsTaken += 1;
+            }
+            if (actionsTaken >= 4) {
+              answer = 'I paused after four computer actions. Please review the screen and tell me what you would like to do next.';
+              break;
             }
             continue;
           }
