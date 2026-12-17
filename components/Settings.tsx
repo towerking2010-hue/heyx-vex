@@ -1,131 +1,122 @@
-import React, { useState } from 'react';
-import { Config } from '../types';
+import React, { useEffect, useState } from 'react';
+import type { Config } from '../src/types';
 
 interface SettingsProps {
   onClose: () => void;
-  config: Config | null;
+  config: (Partial<Config> & { frellmapi?: { enabled?: boolean; configured?: boolean } }) | null;
   onSave: () => void;
 }
 
 const Settings: React.FC<SettingsProps> = ({ onClose, config, onSave }) => {
   const [animeEnabled, setAnimeEnabled] = useState(true);
   const [characterName, setCharacterName] = useState('Vex');
-  const [port, setPort] = useState(8080);
   const [frellmapiEnabled, setFrellmapiEnabled] = useState(false);
   const [frellmapiApiKey, setFrellmapiApiKey] = useState('');
+  const [provider, setProvider] = useState<'openai' | 'anthropic' | 'google'>('openai');
+  const [apiKey, setApiKey] = useState('');
+  const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setAnimeEnabled(config?.anime?.enabled ?? true);
+    setCharacterName(config?.anime?.characterName ?? 'Vex');
+    setFrellmapiEnabled(config?.frellmapi?.enabled ?? false);
+  }, [config]);
 
   const handleSave = async () => {
+    setSaving(true);
+    setMessage('');
     try {
-      await fetch('/api/config', {
+      const response = await fetch('/api/config', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          anime: {
-            enabled: animeEnabled,
-            characterName,
-          },
-          port,
-          frellmapi: {
-            enabled: frellmapiEnabled,
-            apiKey: frellmapiApiKey,
-          },
-        }),
+          anime: { enabled: animeEnabled, characterName },
+          frellmapi: { enabled: frellmapiEnabled, apiKey: frellmapiApiKey || undefined }
+        })
       });
-      onSave();
-      onClose();
+      if (!response.ok) throw new Error((await response.json()).error || 'Could not save settings');
+      await onSave();
+      setMessage('Settings saved.');
     } catch (error) {
-      console.error('Failed to save settings:', error);
+      setMessage(error instanceof Error ? error.message : 'Could not save settings');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const addKey = () => {
-    // Open key input modal
-    alert('Add Key functionality would open here');
+  const handleAddKey = async () => {
+    setMessage('');
+    if (!apiKey.trim()) {
+      setMessage('Enter an API key first.');
+      return;
+    }
+    try {
+      const response = await fetch('/api/keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider, key: apiKey.trim() })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not add key');
+      setApiKey('');
+      await onSave();
+      setMessage(`${provider} key added.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not add key');
+    }
   };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="settings-modal" onClick={e => e.stopPropagation()}>
-        <h2>Settings</h2>
+      <div className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={event => event.stopPropagation()}>
+        <h2 id="settings-title">Settings</h2>
 
         <div className="settings-section">
-          <h3>Anime Character</h3>
-
+          <h3>Vex companion</h3>
           <div className="setting-control">
-            <label>
-              <input
-                type="checkbox"
-                checked={animeEnabled}
-                onChange={e => setAnimeEnabled(e.target.checked)}
-              />
-              Enable Anime Character
-            </label>
+            <label><input type="checkbox" checked={animeEnabled} onChange={event => setAnimeEnabled(event.target.checked)} /> Enable character</label>
           </div>
-
           <div className="setting-control">
-            <label>Character Name:</label>
-            <input
-              type="text"
-              value={characterName}
-              onChange={e => setCharacterName(e.target.value)}
-              placeholder="Vex"
-            />
+            <label htmlFor="character-name">Character name</label>
+            <input id="character-name" type="text" value={characterName} maxLength={32} onChange={event => setCharacterName(event.target.value)} />
           </div>
         </div>
 
         <div className="settings-section">
-          <h3>Key Rotation</h3>
-
+          <h3>AI provider keys</h3>
           <div className="setting-control">
-            <label>
-              <input
-                type="checkbox"
-                checked={frellmapiEnabled}
-                onChange={e => setFrellmapiEnabled(e.target.checked)}
-              />
-              Enable Frellmapi Fallback
-            </label>
+            <label htmlFor="provider-select">Provider</label>
+            <select id="provider-select" value={provider} onChange={event => setProvider(event.target.value as typeof provider)}>
+              <option value="openai">OpenAI</option>
+              <option value="anthropic">Anthropic</option>
+              <option value="google">Google Gemini</option>
+            </select>
           </div>
+          <div className="setting-control">
+            <label htmlFor="provider-key">API key</label>
+            <input id="provider-key" type="password" autoComplete="off" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder="Paste your API key" />
+          </div>
+          <button className="add-key-btn" type="button" onClick={handleAddKey}>Add provider key</button>
+        </div>
 
+        <div className="settings-section">
+          <h3>Frellmapi fallback</h3>
+          <div className="setting-control">
+            <label><input type="checkbox" checked={frellmapiEnabled} onChange={event => setFrellmapiEnabled(event.target.checked)} /> Enable fallback</label>
+          </div>
           {frellmapiEnabled && (
             <div className="setting-control">
-              <label>Frellmapi API Key:</label>
-              <input
-                type="password"
-                value={frellmapiApiKey}
-                onChange={e => setFrellmapiApiKey(e.target.value)}
-                placeholder="Enter your Frellmapi key"
-              />
+              <label htmlFor="frellmapi-key">Frellmapi API key</label>
+              <input id="frellmapi-key" type="password" autoComplete="off" value={frellmapiApiKey} onChange={event => setFrellmapiApiKey(event.target.value)} placeholder={config?.frellmapi?.configured ? 'Leave blank to keep saved key' : 'Enter your Frellmapi key'} />
             </div>
           )}
-
-          <button className="add-key-btn" onClick={addKey}>
-            + Add API Key
-          </button>
         </div>
 
-        <div className="settings-section">
-          <h3>Server</h3>
-
-          <div className="setting-control">
-            <label>Port:</label>
-            <input
-              type="number"
-              value={port}
-              onChange={e => setPort(parseInt(e.target.value) || 8080)}
-              min={1}
-              max={65535}
-            />
-          </div>
-        </div>
-
+        {message && <p role="status" aria-live="polite">{message}</p>}
         <div className="settings-actions">
-          <button className="cancel-btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="save-btn" onClick={handleSave}>
-            Save Settings
-          </button>
+          <button className="cancel-btn" type="button" onClick={onClose}>Close</button>
+          <button className="save-btn" type="button" disabled={saving} onClick={handleSave}>{saving ? 'Saving…' : 'Save settings'}</button>
         </div>
       </div>
     </div>
