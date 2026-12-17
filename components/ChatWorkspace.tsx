@@ -120,8 +120,10 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
 
   const sendMessage = async (overrideText?: string) => {
     const text = (overrideText ?? draft).trim();
-    if (!text || isLoading) return;
+    if (!text) return;
+    if (isLoading) { setDraft(text); setError('Vex is still responding. Your quick prompt is ready in the composer.'); return; }
     if (!availableKeys.length) {
+      setDraft(text);
       setError(`Add an enabled ${provider} API key in Settings before chatting.`);
       return;
     }
