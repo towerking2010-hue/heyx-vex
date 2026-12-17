@@ -52,7 +52,7 @@ export class FrellmapiProvider {
         latencyMs: Date.now() - startTime,
       };
     } catch (error: any) {
-      throw this.handleError(error, apiKey);
+      return this.handleError(error, apiKey);
     }
   }
 
