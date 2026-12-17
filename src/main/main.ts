@@ -458,7 +458,6 @@ app.whenReady().then(async () => {
     await waitForGateway();
     configurePermissions();
     registerDesktopControls();
-    createWindow();
     createCompanionWindow();
     createTray();
     app.on('activate', showWindow);
