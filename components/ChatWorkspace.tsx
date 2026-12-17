@@ -109,6 +109,16 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   const availableKeys = keys.filter(key => key.provider === provider && key.enabled && key.configured && key.health !== 'exhausted');
   const canSend = Boolean(draft.trim()) && !isLoading && availableKeys.length > 0;
 
+  useEffect(() => {
+    if (!('speechSynthesis' in window)) return;
+    const refreshVoices = () => setAvailableVoices(window.speechSynthesis.getVoices());
+    refreshVoices();
+    window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+    const savedVoice = window.localStorage.getItem('heyvex.voiceName');
+    if (savedVoice) setVoiceName(savedVoice);
+    return () => window.speechSynthesis.removeEventListener('voiceschanged', refreshVoices);
+  }, []);
+
   useEffect(() => { void refreshConversations(); }, []);
 
   useEffect(() => {
