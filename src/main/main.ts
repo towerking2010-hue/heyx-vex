@@ -331,27 +331,33 @@ function registerDesktopControls(): void {
   ipcMain.on('heyvex:toggle-companion', toggleCompanion);
   ipcMain.handle('heyvex:version', () => app.getVersion());
   ipcMain.handle('heyvex:capture-screen', async () => {
-    const primaryDisplay = screen.getPrimaryDisplay();
-    const sources = await desktopCapturer.getSources({
-      types: ['screen'],
-      thumbnailSize: { width: 1280, height: 720 }
-    });
-    const source = sources.find(item => item.display_id === String(primaryDisplay.id));
-    if (!source || source.thumbnail.isEmpty()) {
-      throw new Error('HeyVex could not capture the selected display. Check your operating-system screen recording permissions.');
+    const overlayWasVisible = Boolean(overlayWindow && overlayWindow.isVisible());
+    if (overlayWasVisible) overlayWindow?.hide();
+    try {
+      const primaryDisplay = screen.getPrimaryDisplay();
+      const sources = await desktopCapturer.getSources({
+        types: ['screen'],
+        thumbnailSize: { width: 1280, height: 720 }
+      });
+      const source = sources.find(item => item.display_id === String(primaryDisplay.id));
+      if (!source || source.thumbnail.isEmpty()) {
+        throw new Error('HeyVex could not capture the selected display. Check your operating-system screen recording permissions.');
+      }
+      const imageSize = source.thumbnail.getSize();
+      const displayWidth = Math.round(primaryDisplay.size.width * primaryDisplay.scaleFactor);
+      const displayHeight = Math.round(primaryDisplay.size.height * primaryDisplay.scaleFactor);
+      lastScreenCapture = { width: imageSize.width, height: imageSize.height, displayId: primaryDisplay.id, displayWidth, displayHeight, capturedAt: Date.now() };
+      return {
+        dataUrl: 'data:image/jpeg;base64,' + source.thumbnail.toJPEG(78).toString('base64'),
+        displayName: source.name,
+        imageWidth: imageSize.width,
+        imageHeight: imageSize.height,
+        displayWidth,
+        displayHeight
+      };
+    } finally {
+      if (overlayWasVisible && overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.showInactive();
     }
-    const imageSize = source.thumbnail.getSize();
-    const displayWidth = Math.round(primaryDisplay.size.width * primaryDisplay.scaleFactor);
-    const displayHeight = Math.round(primaryDisplay.size.height * primaryDisplay.scaleFactor);
-    lastScreenCapture = { width: imageSize.width, height: imageSize.height, displayId: primaryDisplay.id, displayWidth, displayHeight, capturedAt: Date.now() };
-    return {
-      dataUrl: 'data:image/jpeg;base64,' + source.thumbnail.toJPEG(78).toString('base64'),
-      displayName: source.name,
-      imageWidth: imageSize.width,
-      imageHeight: imageSize.height,
-      displayWidth,
-      displayHeight
-    };
   });
 
   ipcMain.handle('heyvex:enable-computer-control', async () => {
