@@ -216,6 +216,7 @@ app.post('/api/workspace/tasks', (req, res) => {
 app.post('/api/workspace/tasks/:id/:action', (req, res) => {
   const action = req.params.action;
   if (!['start', 'pause', 'resume', 'cancel'].includes(action)) { res.status(400).json({ error: 'Unsupported task action.' }); return; }
+  if ((action === 'start' || action === 'resume') && activeAgentTasks.size >= 2) { res.status(429).json({ error: 'HeyVex can run up to two text-agent tasks at once. Try again when one finishes.' }); return; }
   try {
     const task = workspaceStore.updateTask(req.params.id, action as 'start' | 'pause' | 'resume' | 'cancel');
     if (!task) { res.status(404).json({ error: 'Task not found.' }); return; }
