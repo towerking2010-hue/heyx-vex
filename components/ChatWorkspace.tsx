@@ -29,7 +29,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [attachment, setAttachment] = useState<{ dataUrl: string; displayName: string } | null>(null);
+  const [attachment, setAttachment] = useState<{ dataUrl: string; displayName: string; imageWidth: number; imageHeight: number; displayWidth: number; displayHeight: number } | null>(null);
   const [capturing, setCapturing] = useState(false);\n  const [computerControlEnabled, setComputerControlEnabled] = useState(false);\n  const [computerControlBusy, setComputerControlBusy] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
@@ -224,6 +224,21 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
     window.speechSynthesis.speak(utterance);
   };
 
+  const toggleComputerControl = async () => {
+    setComputerControlBusy(true);
+    setError('');
+    try {
+      const result = computerControlEnabled
+        ? await window.heyvex.disableComputerControl()
+        : await window.heyvex.enableComputerControl();
+      setComputerControlEnabled(result.enabled);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not change computer-control permission.');
+    } finally {
+      setComputerControlBusy(false);
+    }
+  };
+
   const captureScreen = async () => {
     setCapturing(true);
     setError('');
@@ -260,7 +275,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           <span>Model</span>
           <input value={model} onChange={event => setModel(event.target.value)} aria-label="Model name" />
         </label>
-        <span className={`chat-key-indicator ${availableKeys.length ? 'ready' : 'missing'}`}>
+        {provider === 'openai' && <button className={`chat-computer-toggle ${computerControlEnabled ? 'enabled' : ''}`} onClick={() => void toggleComputerControl()} disabled={computerControlBusy}>{computerControlBusy ? 'Please wait…' : computerControlEnabled ? 'Stop computer control' : 'Enable computer control'}</button>}\n        <span className={`chat-key-indicator ${availableKeys.length ? 'ready' : 'missing'}`}>
           {availableKeys.length ? `${availableKeys.length} key${availableKeys.length === 1 ? '' : 's'} ready` : 'No active key'}
         </span>
       </div>
