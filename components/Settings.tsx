@@ -9,7 +9,7 @@ interface SettingsProps {
 
 const Settings: React.FC<SettingsProps> = ({ onClose, config, onSave }) => {
   const [animeEnabled, setAnimeEnabled] = useState(true);
-  const [characterName, setCharacterName] = useState('Vex');
+  const [characterName, setCharacterName] = useState('Vex-chan');
   const [frellmapiEnabled, setFrellmapiEnabled] = useState(false);
   const [frellmapiApiKey, setFrellmapiApiKey] = useState('');
   const [provider, setProvider] = useState<'openai' | 'anthropic' | 'google'>('openai');
@@ -19,7 +19,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, config, onSave }) => {
 
   useEffect(() => {
     setAnimeEnabled(config?.anime?.enabled ?? true);
-    setCharacterName(config?.anime?.characterName ?? 'Vex');
+    setCharacterName(config?.anime?.characterName ?? 'Vex-chan');
     setFrellmapiEnabled(config?.frellmapi?.enabled ?? false);
   }, [config]);
 
