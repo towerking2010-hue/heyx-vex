@@ -20,4 +20,7 @@ jobs:
       - run: npm install
       - run: npm run typecheck
       - run: npm test
+      - run: npm run generate:icons
       - run: npm run build
+      - run: npx electron-builder --win --publish never
+        if: matrix.os == 'windows-latest'
