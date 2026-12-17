@@ -70,7 +70,7 @@ function protectForCurrentWindowsUser(value: string): string {
 
 function unprotectForCurrentWindowsUser(value: string): string {
   const script = "$ErrorActionPreference='Stop'; " +
-    "Add-Type -TypeDefinition @'\\n" + DPAPI_HELPER + "\\n'@; " +
+    "Add-Type -TypeDefinition @'\n" + DPAPI_HELPER + "\n'@; " +
     "$encoded=[Console]::In.ReadToEnd().Trim(); " +
     "$protected=[Convert]::FromBase64String($encoded); " +
     "$plain=[HeyVexDpapi]::Unprotect($protected); " +
