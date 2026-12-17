@@ -17,7 +17,7 @@ const DEFAULT_CONFIG: Config = {
   },
   frellmapi: { enabled: false, apiKey: '', providers: [] },
   port: 8080,
-  anime: { enabled: true, characterName: 'Vex' },
+  anime: { enabled: true, characterName: 'Vex-chan' },
   failover: { autoRotate: true, retryAttempts: 3, fallbackDelayMs: 150 }
 };
 
