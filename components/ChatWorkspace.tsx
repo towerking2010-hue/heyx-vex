@@ -29,6 +29,9 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   const [error, setError] = useState('');
   const [attachment, setAttachment] = useState<{ dataUrl: string; displayName: string } | null>(null);
   const [capturing, setCapturing] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const activeRecognition = useRef<any>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeRequest = useRef<AbortController | null>(null);
 
@@ -39,7 +42,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, isLoading]);
 
-  useEffect(() => () => activeRequest.current?.abort(), []);
+  useEffect(() => () => { activeRequest.current?.abort(); activeRecognition.current?.stop?.(); window.speechSynthesis?.cancel?.(); }, []);
 
   const changeProvider = (next: Provider) => {
     setProvider(next);
@@ -127,6 +130,56 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
 
   const stopResponse = () => activeRequest.current?.abort();
 
+  const toggleDictation = () => {
+    if (isListening) {
+      activeRecognition.current?.stop?.();
+      setIsListening(false);
+      return;
+    }
+    const Recognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!Recognition) {
+      setError('Voice input is not available in this Electron runtime. You can still type your message.');
+      return;
+    }
+    try {
+      const recognition = new Recognition();
+      recognition.lang = navigator.language || 'en-US';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.onresult = (event: any) => {
+        const transcript = Array.from(event.results as ArrayLike<any>).map((result: any) => result[0]?.transcript || '').join('');
+        setDraft(transcript);
+      };
+      recognition.onerror = (event: any) => setError(event.error === 'not-allowed' ? 'Microphone permission was denied.' : 'Voice input error: ' + event.error);
+      recognition.onend = () => { setIsListening(false); activeRecognition.current = null; };
+      activeRecognition.current = recognition;
+      recognition.start();
+      setError('');
+      setIsListening(true);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not start voice input.');
+      setIsListening(false);
+    }
+  };
+
+  const listenToMessage = (message: Message) => {
+    if (!('speechSynthesis' in window)) {
+      setError('Speech playback is not available in this system.');
+      return;
+    }
+    if (speakingMessageId === message.id) {
+      window.speechSynthesis.cancel();
+      setSpeakingMessageId(null);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(message.content);
+    utterance.onend = () => setSpeakingMessageId(null);
+    utterance.onerror = () => setSpeakingMessageId(null);
+    setSpeakingMessageId(message.id);
+    window.speechSynthesis.speak(utterance);
+  };
+
   const captureScreen = async () => {
     setCapturing(true);
     setError('');
@@ -180,7 +233,11 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
         {messages.map(message => (
           <article className={`chat-message ${message.role}`} key={message.id}>
             <div className="chat-message-avatar">{message.role === 'assistant' ? 'V' : 'You'}</div>
-            <div className="chat-message-content">{message.content}{message.imageDataUrl && <img className="chat-message-image" src={message.imageDataUrl} alt="Screen snapshot shared with Vex" />}</div>
+            <div className="chat-message-content">
+              {message.content}
+              {message.imageDataUrl && <img className="chat-message-image" src={message.imageDataUrl} alt="Screen snapshot shared with Vex" />}
+              {message.role === 'assistant' && <button className="chat-listen-button" onClick={() => listenToMessage(message)}>{speakingMessageId === message.id ? 'Stop audio' : 'Listen'}</button>}
+            </div>
           </article>
         ))}
         {isLoading && <div className="chat-thinking" role="status"><span /><span /><span /> Vex is thinking…</div>}
@@ -199,7 +256,11 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           aria-label="Message Vex"
         />
         <div className="chat-composer-footer">
-          <div className="chat-composer-tools"><button className="chat-attach-button" type="button" onClick={() => void captureScreen()} disabled={capturing || isLoading}>{capturing ? 'Capturing…' : 'Capture screen'}</button><span>Only captured when requested; sent with your next message.</span></div>
+          <div className="chat-composer-tools">
+            <button className="chat-attach-button" type="button" onClick={toggleDictation} disabled={isLoading} aria-pressed={isListening}>{isListening ? 'Stop dictation' : 'Dictate'}</button>
+            <button className="chat-attach-button" type="button" onClick={() => void captureScreen()} disabled={capturing || isLoading}>{capturing ? 'Capturing…' : 'Capture screen'}</button>
+            <span>Voice uses your system speech service. Screen snapshots are only captured when requested.</span>
+          </div>
           {isLoading
             ? <button className="chat-send-button stop" onClick={stopResponse}>Stop</button>
             : <button className="chat-send-button" onClick={() => void sendMessage()} disabled={!canSend}>Send</button>}
