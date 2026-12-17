@@ -45,8 +45,8 @@ async function proxyRequest(provider: ProxyRequest['provider'], req: express.Req
     let endpoint = req.path.replace(new RegExp('^/' + provider + '/?'), '');
     const config = configManager.getConfig();
     const baseUrl = provider === 'frellmapi' ? 'https://api.frellmapi.com/v1' : config.providers[provider].baseUrl;
-    const basePath = baseUrl ? new URL(baseUrl).pathname.replace(/\\/+$/, '') : '';
-    const versionPrefix = basePath.replace(/^\\/+/, '');
+    const basePath = baseUrl ? new URL(baseUrl).pathname.replace(/\/+$/, '') : '';
+    const versionPrefix = basePath.replace(/^\/+/, '');
     if (versionPrefix && endpoint.startsWith(versionPrefix + '/')) {
       endpoint = endpoint.slice(versionPrefix.length + 1);
     }
