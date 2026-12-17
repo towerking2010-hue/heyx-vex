@@ -15,6 +15,7 @@ let tray: Tray | null = null;
 let serverProcess: ChildProcess | null = null;
 let isQuitting = false;
 let computerControlEnabled = false;
+let companionShortcut = 'Alt+Shift+V';
 let lastScreenCapture: { width: number; height: number; displayId: number; displayWidth: number; displayHeight: number; capturedAt: number } | null = null;
 
 const isDev = !app.isPackaged;
@@ -315,6 +316,20 @@ function describeComputerAction(action: ComputerAction, desktopAction: ComputerA
   return 'Press the ' + action.key + ' key in the currently focused application?';
 }
 
+const allowedCompanionShortcuts = new Set(['Alt+Shift+V', 'Alt+Shift+Space', 'Ctrl+Alt+V', 'Ctrl+Shift+Space', 'F8', 'F9']);
+
+function registerCompanionShortcut(shortcut: string): boolean {
+  if (!allowedCompanionShortcuts.has(shortcut)) return false;
+  if (companionShortcut) globalShortcut.unregister(companionShortcut);
+  const registered = globalShortcut.register(shortcut, toggleCompanion);
+  if (!registered) {
+    globalShortcut.register(companionShortcut || 'Alt+Shift+V', toggleCompanion);
+    return false;
+  }
+  companionShortcut = shortcut;
+  return true;
+}
+
 function registerDesktopControls(): void {
   ipcMain.on('heyvex:quick-prompt', (_event, prompt: unknown) => {
     if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 4000) return;
@@ -348,6 +363,12 @@ function registerDesktopControls(): void {
   ipcMain.on('heyvex:clear-annotations', clearAnnotations);
 
 
+  ipcMain.on('heyvex:set-companion-shortcut', (_event, shortcut: unknown) => {
+    if (typeof shortcut !== 'string' || !allowedCompanionShortcuts.has(shortcut)) return;
+    if (!registerCompanionShortcut(shortcut)) {
+      console.warn('Unable to register requested companion shortcut:', shortcut);
+    }
+  });
   ipcMain.on('heyvex:hide-companion', () => companionWindow?.hide());
   ipcMain.on('heyvex:companion-expanded', (_event, expanded: unknown) => {
     if (typeof expanded === 'boolean') setCompanionExpanded(expanded);
@@ -455,14 +476,22 @@ function registerDesktopControls(): void {
   });
 
   globalShortcut.register('Alt+Shift+O', clearAnnotations);
-  const registered = globalShortcut.register('Alt+Shift+V', toggleCompanion);
-  if (!registered) console.warn('Unable to register Alt+Shift+V; another application may already use it.');
+  if (!registerCompanionShortcut(companionShortcut)) console.warn('Unable to register the HeyVex companion shortcut.');
 }
 
 app.whenReady().then(async () => {
   try {
     if (!isDev) startServer();
     await waitForGateway();
+    try {
+      const response = await fetch(`http://127.0.0.1:${gatewayPort}/api/config`);
+      if (response.ok) {
+        const config = await response.json() as { shortcut?: string };
+        if (typeof config.shortcut === 'string' && allowedCompanionShortcuts.has(config.shortcut)) companionShortcut = config.shortcut;
+      }
+    } catch (error) {
+      console.warn('Could not load saved companion shortcut; using the default.', error);
+    }
     configurePermissions();
     registerDesktopControls();
     createCompanionWindow();
