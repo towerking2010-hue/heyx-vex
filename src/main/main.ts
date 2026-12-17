@@ -10,7 +10,7 @@ let tray: Tray | null = null;
 let serverProcess: ChildProcess | null = null;
 let isQuitting = false;
 let computerControlEnabled = false;
-let lastScreenCapture: { width: number; height: number; displayId: number; displayWidth: number; displayHeight: number } | null = null;
+let lastScreenCapture: { width: number; height: number; displayId: number; displayWidth: number; displayHeight: number; capturedAt: number } | null = null;
 
 const isDev = !app.isPackaged;
 const rendererUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:3000';
@@ -202,7 +202,7 @@ function registerDesktopControls(): void {
     const imageSize = source.thumbnail.getSize();
     const displayWidth = Math.round(primaryDisplay.size.width * primaryDisplay.scaleFactor);
     const displayHeight = Math.round(primaryDisplay.size.height * primaryDisplay.scaleFactor);
-    lastScreenCapture = { width: imageSize.width, height: imageSize.height, displayId: primaryDisplay.id, displayWidth, displayHeight };
+    lastScreenCapture = { width: imageSize.width, height: imageSize.height, displayId: primaryDisplay.id, displayWidth, displayHeight, capturedAt: Date.now() };
     return {
       dataUrl: 'data:image/jpeg;base64,' + source.thumbnail.toJPEG(78).toString('base64'),
       displayName: source.name,
@@ -238,6 +238,7 @@ function registerDesktopControls(): void {
     if (!computerControlEnabled) throw new Error('Computer control is disabled.');
     const capture = lastScreenCapture;
     if (!capture) throw new Error('Capture a screen snapshot before asking Vex to control the computer.');
+    if (Date.now() - capture.capturedAt > 120000) throw new Error('The screen snapshot is more than two minutes old. Capture a fresh screen before continuing.');
     const display = screen.getPrimaryDisplay();
     const displayWidth = Math.round(display.size.width * display.scaleFactor);
     const displayHeight = Math.round(display.size.height * display.scaleFactor);
@@ -257,7 +258,7 @@ function registerDesktopControls(): void {
       type: 'warning',
       title: 'Approve Vex computer action',
       message: description,
-      detail: 'This action will affect the currently active desktop application. Approve only if it matches the task you requested.',
+      detail: 'This action will affect the currently active desktop application. After approval, HeyVex captures a fresh screen and sends it to your selected provider so it can check the result. Approve only if this matches the task you requested.',
       buttons: ['Approve action', 'Cancel'],
       defaultId: 1,
       cancelId: 1,
