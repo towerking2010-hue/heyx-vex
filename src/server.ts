@@ -315,6 +315,33 @@ async function initializeMcp(connector: Connector): Promise<void> {
   await mcpRequest(connector, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'HeyVex', version: appVersion() } });
   await mcpRequest(connector, 'notifications/initialized', undefined, true);
 }
+app.get('/api/connectors/tools', async (_req, res) => {
+  const available: Array<{ connectorId: string; connectorName: string; name: string; description?: string; inputSchema?: unknown }> = [];
+  const failures: string[] = [];
+  for (const connector of connectorStore.list()) {
+    if (!connector.enabled) continue;
+    const stored = connectorStore.get(connector.id);
+    if (!stored) continue;
+    try {
+      await initializeMcp(stored);
+      const response = await mcpRequest(stored, 'tools/list', {});
+      for (const tool of response.result?.tools || []) {
+        if (tool && typeof tool.name === 'string' && /^[a-zA-Z0-9_.-]{1,128}$/.test(tool.name)) {
+          available.push({
+            connectorId: connector.id,
+            connectorName: connector.name,
+            name: tool.name,
+            description: typeof tool.description === 'string' ? tool.description.slice(0, 1000) : '',
+            inputSchema: tool.inputSchema && typeof tool.inputSchema === 'object' ? tool.inputSchema : { type: 'object', properties: {} }
+          });
+        }
+      }
+    } catch (error) {
+      failures.push(connector.name + ': ' + (error instanceof Error ? error.message : 'Could not list tools.'));
+    }
+  }
+  res.json({ tools: available, failures });
+});
 app.get('/api/connectors', (_req, res) => res.json(connectorStore.list()));
 app.post('/api/connectors', (req, res) => {
   try {
