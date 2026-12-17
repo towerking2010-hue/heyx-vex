@@ -33,4 +33,4 @@ jobs:
           name: heyvex-windows-installer
           path: release/*.exe
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
