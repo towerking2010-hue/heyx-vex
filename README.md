@@ -22,7 +22,7 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 ## Security and current limitations
 
 - The local gateway binds to loopback and does not return API-key values through its status endpoints.
-- API keys and text conversation history are currently stored in local JSON files under the app's user-data directory. OS credential-vault encryption is not implemented yet; do not share that directory or its contents.
+- On Windows, the configuration (including API keys) is encrypted with AES-256-GCM and its master key is protected using the current Windows user's DPAPI profile. The encryption is tied to that Windows account. On non-Windows development environments, configuration falls back to local JSON storage.\n- Text conversation history is stored locally as JSON and is not OS-keychain encrypted yet. Do not share the app's user-data directory or its contents.
 - Screen snapshots are captured only after an explicit user request or after an individually approved computer action. They are sent to the selected AI provider and are not stored in conversation history.
 - Computer control is Windows-only, disabled by default, and limited to OpenAI-compatible tool calling at this stage. Every action requires a native confirmation dialog. `Alt + Shift + Escape` is the emergency stop.
 - Windows input injection uses the operating system's input APIs and can be blocked when the target application runs at a higher integrity level. See [Microsoft SendInput documentation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput).
