@@ -40,6 +40,15 @@ describe('WorkspaceStore', () => {
     expect(store.claimDueRoutines(due)).toHaveLength(0);
   });
 
+  it('recovers interrupted running tasks into a retryable queued state', () => {
+    const store = makeStore();
+    const task = store.createTask({ title: 'Interrupted', instruction: 'Try again' });
+    store.updateTask(task.id, 'start');
+    const recovered = new WorkspaceStore((store as any).filePath);
+    expect(recovered.listTasks()[0].status).toBe('queued');
+    expect(recovered.listTasks()[0].error).toMatch(/interrupted/);
+  });
+
   it('passes persisted workspace data through the configured encryption codec', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'heyvex-vault-'));
     dirs.push(dir);
