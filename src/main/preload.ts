@@ -8,6 +8,18 @@ contextBridge.exposeInMainWorld('heyvex', {
   enableComputerControl: () => ipcRenderer.invoke('heyvex:enable-computer-control') as Promise<{ enabled: boolean }>,
   disableComputerControl: () => ipcRenderer.invoke('heyvex:disable-computer-control') as Promise<{ enabled: boolean }>,
   runComputerAction: (action: unknown) => ipcRenderer.invoke('heyvex:computer-action', action) as Promise<{ approved: boolean; reason?: string }>,
+  sendQuickPrompt: (prompt: string) => ipcRenderer.send('heyvex:quick-prompt', prompt),
+  openConversation: (id: string) => ipcRenderer.send('heyvex:open-conversation', id),
+  onQuickPrompt: (callback: (prompt: string) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, prompt: string) => callback(prompt);
+    ipcRenderer.on('heyvex:quick-prompt', listener);
+    return () => ipcRenderer.removeListener('heyvex:quick-prompt', listener);
+  },
+  onOpenConversation: (callback: (id: string) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, id: string) => callback(id);
+    ipcRenderer.on('heyvex:open-conversation', listener);
+    return () => ipcRenderer.removeListener('heyvex:open-conversation', listener);
+  },
   onComputerControlStopped: (callback: () => void) => {
     const listener = () => callback();
     ipcRenderer.on('heyvex:computer-control-stopped', listener);
