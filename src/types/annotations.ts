@@ -13,11 +13,17 @@ export interface DesktopAnnotation {
   color?: AnnotationColor;
 }
 
-// The main process converts screenshot pixels to percentages for the transparent overlay.
+// Coordinates delivered to the overlay are measured in the primary display's logical pixels.
 export interface OverlayAnnotation extends Omit<DesktopAnnotation, 'x' | 'y' | 'width' | 'height' | 'radius'> {
   x: number;
   y: number;
   width?: number;
   height?: number;
   radius?: number;
+}
+
+export interface OverlayPayload {
+  width: number;
+  height: number;
+  annotations: OverlayAnnotation[];
 }
