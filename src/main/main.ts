@@ -206,6 +206,9 @@ function normalizeAnnotations(raw: unknown, capture: NonNullable<typeof lastScre
     if (item.kind === 'rect' && (width! < 0 || height! < 0 || item.x + width! > capture.width || item.y + height! > capture.height)) {
       throw new Error('Rectangle annotations must remain inside the screen snapshot.');
     }
+    if (item.kind === 'arrow' && (item.x + width! < 0 || item.x + width! > capture.width || item.y + height! < 0 || item.y + height! > capture.height)) {
+      throw new Error('Arrow endpoints must remain inside the screen snapshot.');
+    }
     if (item.kind === 'circle' && radius !== undefined && (!Number.isFinite(radius) || radius < 5 || radius > 400)) {
       throw new Error('Circle radius must be between 5 and 400 screenshot pixels.');
     }
@@ -221,7 +224,7 @@ function normalizeAnnotations(raw: unknown, capture: NonNullable<typeof lastScre
       width: width === undefined ? undefined : width * scaleX,
       height: height === undefined ? undefined : height * scaleY,
       radius: radius === undefined ? undefined : radius * Math.min(scaleX, scaleY),
-      label: item.label?.slice(0, 80),
+      label: typeof item.label === 'string' ? item.label.slice(0, 80) : undefined,
       color: colors.has(item.color || '') ? item.color : 'purple'
     });
   }
