@@ -42,6 +42,8 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   const [computerControlBusy, setComputerControlBusy] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [voiceName, setVoiceName] = useState('');
   const activeRecognition = useRef<any>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeRequest = useRef<AbortController | null>(null);
@@ -127,6 +129,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   const sendMessage = async (overrideText?: string) => {
     const text = (overrideText ?? draft).trim();
     if (!text) return;
+    if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); setSpeakingMessageId(null); }
     if (isLoading) { setDraft(text); setError('Vex is still responding. Your quick prompt is ready in the composer.'); return; }
     if (!availableKeys.length) {
       setDraft(text);
@@ -325,6 +328,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
       setIsListening(false);
       return;
     }
+    if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); setSpeakingMessageId(null); }
     const Recognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!Recognition) {
       setError('Voice input is not available in this Electron runtime. You can still type your message.');
@@ -363,6 +367,8 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(message.content);
+    const selectedVoice = availableVoices.find(voice => voice.name === voiceName);
+    if (selectedVoice) utterance.voice = selectedVoice;
     utterance.onend = () => setSpeakingMessageId(null);
     utterance.onerror = () => setSpeakingMessageId(null);
     setSpeakingMessageId(message.id);
@@ -437,6 +443,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           <span>Model</span>
           <input value={model} onChange={event => setModel(event.target.value)} aria-label="Model name" />
         </label>
+        <label className="chat-voice-control"><span>Vex voice</span><select value={voiceName} onChange={event => { setVoiceName(event.target.value); window.localStorage.setItem('heyvex.voiceName', event.target.value); }}><option value="">System default</option>{availableVoices.map(voice => <option key={voice.name} value={voice.name}>{voice.name}{voice.lang ? ' · ' + voice.lang : ''}</option>)}</select></label>
         {provider === 'openai' && <button className="chat-clear-overlay" onClick={() => window.heyvex.clearAnnotations()} title="Clear screen highlights">Clear overlay</button>}
         {provider === 'openai' && <button className={`chat-computer-toggle ${computerControlEnabled ? 'enabled' : ''}`} onClick={() => void toggleComputerControl()} disabled={computerControlBusy}>{computerControlBusy ? 'Please wait…' : computerControlEnabled ? 'Stop computer control' : 'Enable computer control'}</button>}
         <span className={`chat-key-indicator ${availableKeys.length ? 'ready' : 'missing'}`}>
