@@ -5,6 +5,7 @@ import Companion from './Companion';
 import Pill from './Pill';
 import Overlay from './Overlay';
 import ChatWorkspace from './ChatWorkspace';
+import AgentWorkbench from './AgentWorkbench';
 import './App.css';
 
 const App: React.FC = () => {
@@ -12,7 +13,7 @@ const App: React.FC = () => {
   const [config, setConfig] = useState<any>(null);
   const [health, setHealth] = useState<any>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [activeTab, setActiveTab] = useState<'chat' | 'providers'>('chat');
+  const [activeTab, setActiveTab] = useState<'chat' | 'providers' | 'agents'>('chat');
 
   const fetchHealth = useCallback(async () => {
     try {
@@ -54,11 +55,13 @@ const App: React.FC = () => {
       <nav className="workspace-tabs" aria-label="Workspace sections">
         <button className={activeTab === 'chat' ? 'active' : ''} onClick={() => setActiveTab('chat')}>Chat</button>
         <button className={activeTab === 'providers' ? 'active' : ''} onClick={() => setActiveTab('providers')}>Providers & keys</button>
+        <button className={activeTab === 'agents' ? 'active' : ''} onClick={() => setActiveTab('agents')}>Agents & memory</button>
       </nav>
       <main className="main">
         <div style={{ display: activeTab === 'chat' ? 'block' : 'none' }}>
           <ChatWorkspace keys={keys} onOpenSettings={() => setShowSettings(true)} />
         </div>
+        {activeTab === 'agents' && <AgentWorkbench />}
         {activeTab === 'providers' && (
           <section className="dashboard">
             <h2>Provider keys</h2>
