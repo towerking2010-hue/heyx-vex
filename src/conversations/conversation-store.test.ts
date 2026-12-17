@@ -21,6 +21,18 @@ describe('ConversationStore', () => {
     expect(reloaded.get(conversation.id)?.messages[0].content).toBe('Hello');
   });
 
+  it('round-trips encrypted conversation data with an injected vault codec', () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'heyvex-conversation-vault-'));
+    directories.push(directory);
+    const file = path.join(directory, 'conversations.json');
+    const codec = { encode: (value: string) => Buffer.from(value).toString('base64'), decode: (value: string) => Buffer.from(value, 'base64').toString('utf8') };
+    const store = new ConversationStore(file, codec);
+    const conversation = store.create('Private chat');
+    store.saveMessages(conversation.id, [{ role: 'user', content: 'private phrase' }]);
+    expect(fs.readFileSync(file, 'utf8')).not.toContain('private phrase');
+    expect(new ConversationStore(file, codec).get(conversation.id)?.messages[0].content).toBe('private phrase');
+  });
+
   it('derives a title from the first user message', () => {
     const store = makeStore();
     const conversation = store.create();
