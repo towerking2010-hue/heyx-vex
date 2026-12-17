@@ -29,9 +29,9 @@ export class AnthropicProvider {
 
     try {
       const headers: Record<string, string> = {
+        ...request.headers,
         'x-api-key': apiKey.key,
         'anthropic-version': '2023-06-01',
-        ...request.headers,
       };
 
       const response = await this.client({
@@ -44,7 +44,7 @@ export class AnthropicProvider {
 
       return {
         status: response.status,
-        headers: response.headers,
+        headers: Object.fromEntries(Object.entries(response.headers).map(([name, value]) => [name, String(value)])),
         data: response.data,
         usedKey: apiKey.id,
         fallbackUsed: false,
