@@ -4,8 +4,8 @@ This matrix tracks the product direction researched from HeyClicky and Skydive. 
 
 | Product area | Target capability | HeyVex status | Verification still required |
 |---|---|---|---|
-| Desktop shell | Tray, startup, global summon, persistent floating companion | Implemented foundation | Install and manually test on Windows |
-| Companion quick peek | Quick ask, recent chats, open workspace | Implemented foundation | Test IPC routing while main workspace is hidden or on another tab |
+| Desktop shell | Tray, startup, global summon, persistent top-centre pill | Implemented foundation; automated checks pending | Install and manually test top-centre placement, hover expansion, focus, and multi-monitor behaviour on Windows |
+| Companion quick peek | Compact pill, hover expansion, quick ask, provider status, recent chats, open workspace | Implemented in renderer and Electron window sizing | Test hover/focus transitions, prompt handoff, collapse timing, and accessibility in packaged app |
 | Chat workspace | Provider selection, chat, saved history, new/open/delete | Implemented foundation | Test persistence and failure recovery in packaged app |
 | Voice | Dictation and spoken assistant replies | Basic implementation | Test supported Windows speech services, interruption, language coverage |
 | Screen understanding | User-triggered primary-display screenshot | Implemented | Test display permissions, scaling, and privacy indicators |
@@ -13,7 +13,7 @@ This matrix tracks the product direction researched from HeyClicky and Skydive. 
 | Computer operation | Mouse, click, scroll, type, limited key presses | Initial Windows-only implementation | Manual testing on real Windows apps, focus, DPI, elevated-app limits |
 | Computer safety | Per-action native approval, emergency stop, action limit | Implemented foundation | Test cancellation and emergency stop during pending/active actions |
 | Visual guidance | Click-through circles, rectangles, arrows, labels | Initial implementation | Test alignment across DPI settings; add anchoring and multi-monitor support |
-| Persistent agents | Named agents, independent task queues, progress, pause/cancel/retry | Not implemented | Design agent runtime and durable task state |
+| Persistent agents | Named agents, independent task queues, progress, pause/cancel/retry | Not implemented | Design agent runtime and durable task state; pill currently has no persistent task cards |
 | Memory | Editable long-term and agent-specific memory | Not implemented | Define consent, inspection, editing, and deletion model |
 | Routines | Scheduled recurring tasks | Not implemented | Build scheduler, run history, pause/resume controls |
 | Browser and integrations | Browser sessions, MCP, connected services | Not implemented | Build permissioned connectors and browser control |
