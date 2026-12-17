@@ -38,6 +38,7 @@ function publicConfig() {
   const config = configManager.getConfig();
   return {
     port: config.port,
+    shortcut: config.shortcut,
     anime: config.anime,
     failover: config.failover,
     frellmapi: { enabled: config.frellmapi.enabled, configured: Boolean(config.frellmapi.apiKey) },
@@ -97,7 +98,7 @@ app.get('/api/status', (_req, res) => {
 app.get('/api/config', (_req, res) => res.json(publicConfig()));
 app.put('/api/config', (req, res) => {
   const updates = req.body || {};
-  const safeUpdates: Partial<Pick<Config, 'anime' | 'frellmapi' | 'failover' | 'providers'>> = {};
+  const safeUpdates: Partial<Pick<Config, 'anime' | 'frellmapi' | 'failover' | 'providers' | 'shortcut'>> = {};
   if (updates.providers && typeof updates.providers === 'object') {
     const current = configManager.getConfig().providers;
     const openaiBaseUrl = typeof updates.providers.openai?.baseUrl === 'string' ? updates.providers.openai.baseUrl.trim() : current.openai.baseUrl;
@@ -107,6 +108,14 @@ app.put('/api/config', (req, res) => {
       if (!['https:', 'http:'].includes(parsed.protocol) || (parsed.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(parsed.hostname))) { res.status(400).json({ error: 'Provider URLs must use HTTPS (HTTP is allowed only for localhost).' }); return; }
     }
     safeUpdates.providers = { ...current, openai: { ...current.openai, baseUrl: openaiBaseUrl || undefined } };
+  }
+  if (updates.shortcut !== undefined) {
+    const allowedShortcuts = new Set(['Alt+Shift+V', 'Alt+Shift+Space', 'Ctrl+Alt+V', 'Ctrl+Shift+Space', 'F8', 'F9']);
+    if (typeof updates.shortcut !== 'string' || !allowedShortcuts.has(updates.shortcut)) {
+      res.status(400).json({ error: 'Choose one of the supported companion shortcuts.' });
+      return;
+    }
+    safeUpdates.shortcut = updates.shortcut;
   }
   if (updates.anime && typeof updates.anime === 'object') {
     safeUpdates.anime = {
