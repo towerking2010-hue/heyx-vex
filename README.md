@@ -7,7 +7,7 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 ## Implemented foundation
 
 - Electron desktop shell with a system-tray entry point.
-- Separate always-on-top Vex companion window and global summon/hide shortcut.
+- Separate always-on-top Vex companion window with quick ask, recent-chat navigation, and a global summon/hide shortcut.
 - React + Vite dashboard and local Express gateway.
 - OpenAI, Anthropic, and Google provider adapters with user-supplied API keys.
 - Key priority, usage counters, quota-aware selection, and basic failover.
