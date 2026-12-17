@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut, screen, desktopCapturer } from 'electron';
+import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut, screen, desktopCapturer, session } from 'electron';
 import path from 'path';
 import { fork, ChildProcess } from 'child_process';
 import net from 'net';
@@ -159,6 +159,20 @@ function createTray(): void {
   tray.on('click', toggleCompanion);
 }
 
+function configurePermissions(): void {
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback, details) => {
+    let trustedLocalOrigin = false;
+    try {
+      const requestingUrl = new URL(details.requestingUrl);
+      trustedLocalOrigin = requestingUrl.hostname === '127.0.0.1' && [3000, 8080].includes(Number(requestingUrl.port));
+    } catch {
+      trustedLocalOrigin = false;
+    }
+    const isMicrophoneRequest = permission === 'media' && Boolean(details.mediaTypes?.includes('audio'));
+    callback(trustedLocalOrigin && isMicrophoneRequest);
+  });
+}
+
 function registerDesktopControls(): void {
   ipcMain.on('heyvex:hide-companion', () => companionWindow?.hide());
   ipcMain.on('heyvex:show-workspace', showWindow);
@@ -185,6 +199,7 @@ app.whenReady().then(async () => {
   try {
     if (!isDev) startServer();
     await waitForGateway();
+    configurePermissions();
     registerDesktopControls();
     createWindow();
     createCompanionWindow();
