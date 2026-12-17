@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyStatus } from '../types';
+import type { KeyStatus } from '../src/types';
 
 interface KeyManagerProps {
   keys: KeyStatus[];
@@ -99,11 +99,11 @@ const KeyManager: React.FC<KeyManagerProps> = ({ keys, onKeyUpdate }) => {
               <label className="toggle-switch">
                 <input
                   type="checkbox"
-                  checked={key.health !== 'exhausted'}
+                  checked={key.enabled}
                   onChange={(e) => toggleKey(key.id, e.target.checked)}
                 />
                 <span className="slider"></span>
-                {key.health !== 'exhausted' ? 'Enabled' : 'Disabled'}
+                {key.enabled ? 'Enabled' : 'Disabled'}
               </label>
             </div>
           </div>
