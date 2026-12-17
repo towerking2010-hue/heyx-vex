@@ -45,9 +45,10 @@ const App: React.FC = () => {
         <button className={activeTab === 'providers' ? 'active' : ''} onClick={() => setActiveTab('providers')}>Providers & keys</button>
       </nav>
       <main className="main">
-        {activeTab === 'chat' ? (
+        <div style={{ display: activeTab === 'chat' ? 'block' : 'none' }}>
           <ChatWorkspace keys={keys} onOpenSettings={() => setShowSettings(true)} />
-        ) : (
+        </div>
+        {activeTab === 'providers' && (
           <section className="dashboard">
             <h2>Provider keys</h2>
             <KeyManagerComponent keys={keys} onKeyUpdate={fetchHealth} />
