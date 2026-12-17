@@ -115,6 +115,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   useEffect(() => window.heyvex.onComputerControlStopped(() => setComputerControlEnabled(false)), []);
 
   const changeProvider = (next: Provider) => {
+    if (next !== provider) window.heyvex.clearAnnotations();
     if (next !== 'openai' && computerControlEnabled) { void window.heyvex.disableComputerControl(); setComputerControlEnabled(false); }
     setProvider(next);
     setModel(defaultModels[next]);
