@@ -40,7 +40,17 @@ export interface WorkspaceDataCodec { encode(value: string): string; decode(valu
 
 export class WorkspaceStore {
   private data: WorkspaceData;
-  constructor(private readonly filePath: string, private readonly codec?: WorkspaceDataCodec) { this.data = this.load(); }
+  constructor(private readonly filePath: string, private readonly codec?: WorkspaceDataCodec) {
+    this.data = this.load();
+    let recovered = false;
+    const now = new Date().toISOString();
+    this.data.tasks = this.data.tasks.map(task => {
+      if (task.status !== 'running') return task;
+      recovered = true;
+      return { ...task, status: 'queued', error: 'The previous run was interrupted. Start this task again to retry.', updatedAt: now };
+    });
+    if (recovered) this.persist();
+  }
 
   private load(): WorkspaceData {
     try {
