@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { DesktopAnnotation, OverlayAnnotation } from '../types/annotations';
+import type { DesktopAnnotation, OverlayPayload } from '../types/annotations';
 
 contextBridge.exposeInMainWorld('heyvex', {
   hideCompanion: () => ipcRenderer.send('heyvex:hide-companion'),
@@ -11,8 +11,8 @@ contextBridge.exposeInMainWorld('heyvex', {
   runComputerAction: (action: unknown) => ipcRenderer.invoke('heyvex:computer-action', action) as Promise<{ approved: boolean; reason?: string }>,
   showAnnotations: (annotations: DesktopAnnotation[]) => ipcRenderer.send('heyvex:show-annotations', annotations),
   clearAnnotations: () => ipcRenderer.send('heyvex:clear-annotations'),
-  onAnnotations: (callback: (annotations: OverlayAnnotation[]) => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, annotations: OverlayAnnotation[]) => callback(annotations);
+  onAnnotations: (callback: (payload: OverlayPayload) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: OverlayPayload) => callback(payload);
     ipcRenderer.on('heyvex:annotations', listener);
     return () => ipcRenderer.removeListener('heyvex:annotations', listener);
   },
