@@ -17,11 +17,19 @@ export interface Conversation {
   messages: StoredMessage[];
 }
 
+export interface ConversationDataCodec {
+  encode(value: string): string;
+  decode(value: string): string;
+}
+
 export class ConversationStore {
   private conversations: Conversation[];
 
-  constructor(private readonly filePath: string) {
+  constructor(private readonly filePath: string, private readonly codec?: ConversationDataCodec) {
     this.conversations = this.load();
+    // Persist through the codec on startup as well, migrating legacy plaintext
+    // conversation files without replacing data when decryption fails.
+    if (this.codec && fs.existsSync(this.filePath)) this.persist();
   }
 
   private load(): Conversation[] {
