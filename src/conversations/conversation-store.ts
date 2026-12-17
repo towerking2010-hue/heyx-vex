@@ -27,7 +27,8 @@ export class ConversationStore {
   private load(): Conversation[] {
     try {
       if (!fs.existsSync(this.filePath)) return [];
-      const data = JSON.parse(fs.readFileSync(this.filePath, 'utf8'));
+      const serialized = fs.readFileSync(this.filePath, 'utf8');
+      const data = JSON.parse(this.codec ? this.codec.decode(serialized) : serialized);
       return Array.isArray(data) ? data.filter(item => item && typeof item.id === 'string' && Array.isArray(item.messages)) : [];
     } catch (error) {
       console.error('Unable to read conversation history; starting with an empty history.', error);
@@ -38,7 +39,8 @@ export class ConversationStore {
   private persist(): void {
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
     const tempPath = this.filePath + '.tmp';
-    fs.writeFileSync(tempPath, JSON.stringify(this.conversations, null, 2), { mode: 0o600 });
+    const serialized = JSON.stringify(this.conversations, null, 2);
+    fs.writeFileSync(tempPath, this.codec ? this.codec.encode(serialized) : serialized, { mode: 0o600 });
     fs.renameSync(tempPath, this.filePath);
   }
 
