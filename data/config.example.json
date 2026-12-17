@@ -1,0 +1,51 @@
+{
+  "apiKeys": [
+    {
+      "id": "openai-primary",
+      "provider": "openai",
+      "key": "sk-your-openai-key-here",
+      "quota": 100,
+      "used": 0,
+      "enabled": true,
+      "priority": 1
+    },
+    {
+      "id": "anthropic-primary",
+      "provider": "anthropic",
+      "key": "sk-ant-your-anthropic-key-here",
+      "quota": 100,
+      "used": 0,
+      "enabled": true,
+      "priority": 1
+    }
+  ],
+  "providers": {
+    "openai": {
+      "enabled": true,
+      "baseUrl": "https://api.openai.com/v1"
+    },
+    "anthropic": {
+      "enabled": true,
+      "baseUrl": "https://api.anthropic.com"
+    },
+    "google": {
+      "enabled": true,
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta"
+    }
+  },
+  "frellmapi": {
+    "enabled": false,
+    "apiKey": "",
+    "providers": []
+  },
+  "port": 8080,
+  "anime": {
+    "enabled": true,
+    "characterName": "Vex"
+  },
+  "failover": {
+    "autoRotate": true,
+    "retryAttempts": 3,
+    "fallbackDelayMs": 100
+  }
+}
