@@ -57,7 +57,7 @@ export class ProxyRouter {
       }
 
       const response = await this.routeWithKey(request, key);
-      if (response.status === 429 || response.status === 503) {
+      if ([401, 403, 429, 503].includes(response.status)) {
         this.keyManager.markExhausted(key.id);
         fallbackUsed = true;
         attempt += 1;
