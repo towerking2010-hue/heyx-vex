@@ -40,6 +40,17 @@ describe('WorkspaceStore', () => {
     expect(store.claimDueRoutines(due)).toHaveLength(0);
   });
 
+  it('passes persisted workspace data through the configured encryption codec', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'heyvex-vault-'));
+    dirs.push(dir);
+    const file = path.join(dir, 'workspace.json');
+    const codec = { encode: (value: string) => Buffer.from(value).toString('base64'), decode: (value: string) => Buffer.from(value, 'base64').toString('utf8') };
+    const store = new WorkspaceStore(file, codec);
+    store.saveMemory({ title: 'Private', content: 'remember this secret phrase' });
+    expect(fs.readFileSync(file, 'utf8')).not.toContain('remember this secret phrase');
+    expect(new WorkspaceStore(file, codec).listMemories()[0].content).toBe('remember this secret phrase');
+  });
+
   it('rejects unsafe or unbounded routine intervals', () => {
     const store = makeStore();
     expect(() => store.createRoutine({ name: 'Too frequent', instruction: 'run', intervalMinutes: 1 })).toThrow();
