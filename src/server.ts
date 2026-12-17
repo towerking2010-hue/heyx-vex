@@ -94,7 +94,17 @@ app.get('/api/status', (_req, res) => {
 app.get('/api/config', (_req, res) => res.json(publicConfig()));
 app.put('/api/config', (req, res) => {
   const updates = req.body || {};
-  const safeUpdates: Partial<Pick<Config, 'anime' | 'frellmapi' | 'failover'>> = {};
+  const safeUpdates: Partial<Pick<Config, 'anime' | 'frellmapi' | 'failover'>> & { providers?: Config['providers'] } = {};
+  if (updates.providers && typeof updates.providers === 'object') {
+    const current = configManager.getConfig().providers;
+    const openaiBaseUrl = typeof updates.providers.openai?.baseUrl === 'string' ? updates.providers.openai.baseUrl.trim() : current.openai.baseUrl;
+    if (openaiBaseUrl) {
+      let parsed: URL;
+      try { parsed = new URL(openaiBaseUrl); } catch { res.status(400).json({ error: 'OpenAI-compatible base URL must be a valid URL.' }); return; }
+      if (!['https:', 'http:'].includes(parsed.protocol) || (parsed.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(parsed.hostname))) { res.status(400).json({ error: 'Provider URLs must use HTTPS (HTTP is allowed only for localhost).' }); return; }
+    }
+    safeUpdates.providers = { ...current, openai: { ...current.openai, baseUrl: openaiBaseUrl || undefined } };
+  }
   if (updates.anime && typeof updates.anime === 'object') {
     safeUpdates.anime = {
       enabled: Boolean(updates.anime.enabled),
@@ -115,7 +125,12 @@ app.put('/api/config', (req, res) => {
       fallbackDelayMs: Math.max(0, Math.min(5000, Number(updates.failover.fallbackDelayMs) || 150))
     };
   }
-  configManager.updateSettings(safeUpdates);
+  if (safeUpdates.providers) {
+    const current = configManager.getConfig();
+    configManager.updateSettings({ ...safeUpdates, providers: undefined } as any);
+    const next = { ...current, providers: safeUpdates.providers };
+    configManager.replaceProviders(next.providers);
+  } else configManager.updateSettings(safeUpdates);
   refreshRouter();
   res.json({ message: 'Settings saved', config: publicConfig() });
 });
