@@ -417,9 +417,11 @@ function registerDesktopControls(): void {
     const action = validateComputerAction(rawAction, { width: capture.width, height: capture.height });
     const scaleX = displayWidth / capture.width;
     const scaleY = displayHeight / capture.height;
-    const desktopAction = ('x' in action && 'y' in action)
-      ? { ...action, x: Math.round(action.x * scaleX), y: Math.round(action.y * scaleY) } as ComputerAction
-      : action;
+    const desktopAction = action.type === 'drag'
+      ? { ...action, fromX: Math.round(action.fromX * scaleX), fromY: Math.round(action.fromY * scaleY), toX: Math.round(action.toX * scaleX), toY: Math.round(action.toY * scaleY) }
+      : ('x' in action && 'y' in action)
+        ? { ...action, x: Math.round(action.x * scaleX), y: Math.round(action.y * scaleY) } as ComputerAction
+        : action;
 
     const description = describeComputerAction(action, desktopAction);
     const approval = await dialog.showMessageBox({
