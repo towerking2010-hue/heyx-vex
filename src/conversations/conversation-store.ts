@@ -31,6 +31,7 @@ export class ConversationStore {
       const data = JSON.parse(this.codec ? this.codec.decode(serialized) : serialized);
       return Array.isArray(data) ? data.filter(item => item && typeof item.id === 'string' && Array.isArray(item.messages)) : [];
     } catch (error) {
+      if (this.codec) throw new Error('HeyVex could not decrypt or read its local conversation history. The original file was left untouched.');
       console.error('Unable to read conversation history; starting with an empty history.', error);
       return [];
     }
