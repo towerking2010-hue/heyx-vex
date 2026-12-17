@@ -118,8 +118,8 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
     setError('');
   };
 
-  const sendMessage = async () => {
-    const text = draft.trim();
+  const sendMessage = async (overrideText?: string) => {
+    const text = (overrideText ?? draft).trim();
     if (!text || isLoading) return;
     if (!availableKeys.length) {
       setError(`Add an enabled ${provider} API key in Settings before chatting.`);
@@ -281,6 +281,15 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
       setIsLoading(false);
     }
   };
+
+  const sendMessageRef = useRef(sendMessage);
+  const openConversationRef = useRef(openConversation);
+  useEffect(() => { sendMessageRef.current = sendMessage; openConversationRef.current = openConversation; });
+  useEffect(() => {
+    const removePromptListener = window.heyvex.onQuickPrompt(prompt => { void sendMessageRef.current(prompt); });
+    const removeConversationListener = window.heyvex.onOpenConversation(id => { void openConversationRef.current(id); });
+    return () => { removePromptListener(); removeConversationListener(); };
+  }, []);
 
   const stopResponse = () => activeRequest.current?.abort();
 
