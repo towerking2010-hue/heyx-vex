@@ -28,6 +28,15 @@ describe('ConfigManager', () => {
     expect(reloaded.getKeyById('test-key')?.key).toBe('test-secret');
   });
 
+  it('round-trips local private data through the platform data vault', () => {
+    const manager = new ConfigManager(makeConfigPath());
+    const value = 'private conversation text';
+    const encoded = manager.encodeLocalData(value);
+    if (process.platform === 'win32') expect(encoded).not.toContain(value);
+    else expect(encoded).toBe(value);
+    expect(manager.decodeLocalData(encoded)).toBe(value);
+  });
+
   it('increments usage without losing provider configuration', () => {
     const configPath = makeConfigPath();
     const manager = new ConfigManager(configPath);
