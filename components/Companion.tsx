@@ -60,9 +60,9 @@ const Companion: React.FC = () => {
       </header>
       <section className="companion-presence">
         <div className="companion-character">
-          <AnimeCharacter enabled={character?.enabled ?? true} characterName={character?.characterName ?? 'Vex'} keys={keys} compact />
+          <AnimeCharacter enabled={character?.enabled ?? true} characterName={character?.characterName ?? 'Vex-chan'} keys={keys} compact />
         </div>
-        <h1>{character?.characterName || 'Vex'}</h1>
+        <h1>{character?.characterName || 'Vex-chan'}</h1>
         <p>Your desktop companion</p>
         <div className={`companion-connection ${health.status}`}>
           <span />
