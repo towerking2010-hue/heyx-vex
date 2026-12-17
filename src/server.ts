@@ -242,6 +242,7 @@ app.delete('/api/workspace/routines/:id', (req, res) => {
 setInterval(() => {
   try {
     for (const { task } of workspaceStore.claimDueRoutines()) {
+      if (activeAgentTasks.size >= 2) break;
       workspaceStore.updateTask(task.id, 'start');
       void executeAgentTask(task.id);
     }
