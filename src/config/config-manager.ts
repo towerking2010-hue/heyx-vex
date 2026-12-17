@@ -23,44 +23,11 @@ const DEFAULT_CONFIG: Config = {
 
 const ENCRYPTED_FORMAT = 'aes-256-gcm-dpapi-v1';
 
-const DPAPI_HELPER = [
-'using System;',
-'using System.ComponentModel;',
-'using System.Runtime.InteropServices;',
-'public static class HeyVexDpapi {',
-'  [StructLayout(LayoutKind.Sequential)]',
-'  private struct DATA_BLOB { public int cbData; public IntPtr pbData; }',
-'  [DllImport("crypt32.dll", SetLastError = true, CharSet = CharSet.Unicode)]',
-'  private static extern bool CryptProtectData(ref DATA_BLOB input, string description, IntPtr entropy, IntPtr reserved, IntPtr prompt, uint flags, ref DATA_BLOB output);',
-'  [DllImport("crypt32.dll", SetLastError = true, CharSet = CharSet.Unicode)]',
-'  private static extern bool CryptUnprotectData(ref DATA_BLOB input, IntPtr description, IntPtr entropy, IntPtr reserved, IntPtr prompt, uint flags, ref DATA_BLOB output);',
-'  [DllImport("kernel32.dll", SetLastError = true)]',
-'  private static extern IntPtr LocalFree(IntPtr memory);',
-'  private static DATA_BLOB CreateBlob(byte[] data) {',
-'    DATA_BLOB blob = new DATA_BLOB(); blob.cbData = data.Length; blob.pbData = Marshal.AllocHGlobal(data.Length); Marshal.Copy(data, 0, blob.pbData, data.Length); return blob;',
-'  }',
-'  private static byte[] ReadBlob(DATA_BLOB blob) {',
-'    byte[] data = new byte[blob.cbData]; Marshal.Copy(blob.pbData, data, 0, blob.cbData); return data;',
-'  }',
-'  public static byte[] Protect(byte[] data) {',
-'    DATA_BLOB input = CreateBlob(data); DATA_BLOB output = new DATA_BLOB();',
-'    try { if (!CryptProtectData(ref input, "HeyVex configuration key", IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1, ref output)) throw new Win32Exception(Marshal.GetLastWin32Error()); return ReadBlob(output); }',
-'    finally { if (input.pbData != IntPtr.Zero) Marshal.FreeHGlobal(input.pbData); if (output.pbData != IntPtr.Zero) LocalFree(output.pbData); }',
-'  }',
-'  public static byte[] Unprotect(byte[] data) {',
-'    DATA_BLOB input = CreateBlob(data); DATA_BLOB output = new DATA_BLOB();',
-'    try { if (!CryptUnprotectData(ref input, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1, ref output)) throw new Win32Exception(Marshal.GetLastWin32Error()); return ReadBlob(output); }',
-'    finally { if (input.pbData != IntPtr.Zero) Marshal.FreeHGlobal(input.pbData); if (output.pbData != IntPtr.Zero) LocalFree(output.pbData); }',
-'  }',
-'}'
-].join('\n');
-
 function protectForCurrentWindowsUser(value: string): string {
-  const script = "$ErrorActionPreference='Stop'; " +
-    "Add-Type -TypeDefinition @'\n" + DPAPI_HELPER + "\n'@; " +
+  const script = "Add-Type -AssemblyName System.Security; " +
     "$encoded=[Console]::In.ReadToEnd().Trim(); " +
     "$plain=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded)); " +
-    "$protected=[HeyVexDpapi]::Protect([Text.Encoding]::UTF8.GetBytes($plain)); " +
+    "$protected=[System.Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($plain), $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser); " +
     "[Console]::Write([Convert]::ToBase64String($protected))";
   return execFileSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
     input: Buffer.from(value, 'utf8').toString('base64'),
@@ -69,11 +36,10 @@ function protectForCurrentWindowsUser(value: string): string {
 }
 
 function unprotectForCurrentWindowsUser(value: string): string {
-  const script = "$ErrorActionPreference='Stop'; " +
-    "Add-Type -TypeDefinition @'\n" + DPAPI_HELPER + "\n'@; " +
+  const script = "Add-Type -AssemblyName System.Security; " +
     "$encoded=[Console]::In.ReadToEnd().Trim(); " +
     "$protected=[Convert]::FromBase64String($encoded); " +
-    "$plain=[HeyVexDpapi]::Unprotect($protected); " +
+    "$plain=[System.Security.Cryptography.ProtectedData]::Unprotect($protected, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser); " +
     "[Console]::Write([Convert]::ToBase64String($plain))";
   const decoded = execFileSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
     input: Buffer.from(value, 'utf8').toString('base64'),
