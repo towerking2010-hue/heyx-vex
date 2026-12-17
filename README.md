@@ -15,6 +15,7 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 - Basic dictation using the system/browser speech service where supported.
 - System text-to-speech playback for assistant replies.
 - Explicit primary-display screenshots sent to the selected multimodal provider.
+- Click-through desktop annotations: circles, rectangles, arrows, and short labels, positioned from screenshot coordinates; clear with Alt + Shift + O.
 - Initial Windows-only computer actions: move, click, scroll, type, and a limited set of key presses.
 - OpenAI tool-calling loop for computer actions, with a native approval dialog for each action.
 - Fresh screenshot capture after each approved action, so the model can inspect the result before proposing the next action.
@@ -31,7 +32,7 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 - Voice input depends on the installed speech-recognition service and may not be available in every Electron/runtime configuration.
 - Conversation text is stored locally as JSON and is not encrypted yet. Screenshots are not saved in conversation history.
 - Non-Windows configuration currently falls back to local JSON storage rather than OS-backed encryption.
-- Persistent specialised agents, agent-specific memory, long-term user memory, routines, browser automation, connected services, annotations, and visual walkthroughs are not complete.
+- Persistent specialised agents, agent-specific memory, long-term user memory, routines, browser automation, connected services, and step-by-step visual walkthroughs are not complete. Current annotations are basic, screenshot-relative overlays without scroll anchoring or multi-monitor support.
 - The floating character and dashboard are still a foundation, not a finished visual recreation of HeyClicky.
 
 ## Requirements
@@ -112,8 +113,8 @@ A feature is only considered complete when its implementation exists, its build 
 - API keys must never be returned by dashboard/status endpoints.
 - Provider credentials are injected by HeyVex; caller-supplied authorization headers and provider key query parameters are stripped.
 - The gateway binds to loopback by default.
-- Computer control is off by default. Every action requires native user approval; Alt + Shift + Escape disables it.
-- Screen snapshots are captured only on explicit request or after an approved computer action, then sent to the selected AI provider. They are not written to conversation history.
+- Computer control is off by default. Every mouse/keyboard action requires native user approval; Alt + Shift + Escape disables it and clears the overlay. Alt + Shift + O clears annotations independently.
+- Screen snapshots are captured only on explicit request or after an approved computer action, then sent to the selected AI provider. They are not written to conversation history. Annotations can be generated from a screenshot the user has explicitly shared, without enabling mouse/keyboard control.
 - Do not add screen capture, input automation, or remote-control behavior without clear user consent and visible controls.
 
 ## License
