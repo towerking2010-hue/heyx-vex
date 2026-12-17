@@ -3,61 +3,23 @@ import path from 'path';
 import { Config } from '../types';
 
 const DEFAULT_CONFIG: Config = {
-  apiKeys: [
-    {
-      id: 'default-openai',
-      provider: 'openai',
-      key: '',
-      quota: 100,
-      used: 0,
-      enabled: true,
-      priority: 1,
-    },
-    {
-      id: 'default-anthropic',
-      provider: 'anthropic',
-      key: '',
-      quota: 100,
-      used: 0,
-      enabled: true,
-      priority: 1,
-    },
-  ],
+  apiKeys: [],
   providers: {
-    openai: {
-      enabled: true,
-      baseUrl: 'https://api.openai.com/v1',
-    },
-    anthropic: {
-      enabled: true,
-      baseUrl: 'https://api.anthropic.com',
-    },
-    google: {
-      enabled: true,
-      baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-    },
+    openai: { enabled: true, baseUrl: 'https://api.openai.com/v1' },
+    anthropic: { enabled: true, baseUrl: 'https://api.anthropic.com' },
+    google: { enabled: true, baseUrl: 'https://generativelanguage.googleapis.com/v1beta' }
   },
-  frellmapi: {
-    enabled: false,
-    apiKey: '',
-  },
+  frellmapi: { enabled: false, apiKey: '', providers: [] },
   port: 8080,
-  anime: {
-    enabled: true,
-    characterName: 'Vex',
-  },
-  failover: {
-    autoRotate: true,
-    retryAttempts: 3,
-    fallbackDelayMs: 100,
-  },
+  anime: { enabled: true, characterName: 'Vex' },
+  failover: { autoRotate: true, retryAttempts: 3, fallbackDelayMs: 100 }
 };
 
 export class ConfigManager {
   private config: Config;
   private configPath: string;
 
-  constructor(configPath: string = './data/config.json') {
+  constructor(configPath = './data/config.json') {
     this.configPath = configPath;
     this.config = this.loadConfig();
   }
@@ -65,26 +27,29 @@ export class ConfigManager {
   private loadConfig(): Config {
     try {
       if (fs.existsSync(this.configPath)) {
-        const data = fs.readFileSync(this.configPath, 'utf-8');
-        const loadedConfig = JSON.parse(data) as Partial<Config>;
-        return { ...DEFAULT_CONFIG, ...loadedConfig };
+        const loaded = JSON.parse(fs.readFileSync(this.configPath, 'utf-8')) as Partial<Config>;
+        return {
+          ...DEFAULT_CONFIG,
+          ...loaded,
+          providers: { ...DEFAULT_CONFIG.providers, ...(loaded.providers || {}) },
+          frellmapi: { ...DEFAULT_CONFIG.frellmapi, ...(loaded.frellmapi || {}) },
+          anime: { ...DEFAULT_CONFIG.anime, ...(loaded.anime || {}) },
+          failover: { ...DEFAULT_CONFIG.failover, ...(loaded.failover || {}) },
+          apiKeys: Array.isArray(loaded.apiKeys) ? loaded.apiKeys : []
+        };
       }
     } catch (error) {
-      console.error('Error loading config:', error);
+      console.error('Unable to read HeyVex config; using defaults.', error);
     }
-    return DEFAULT_CONFIG;
+    return JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as Config;
   }
 
   private saveConfig(): void {
-    try {
-      const dir = path.dirname(this.configPath);
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      fs.writeFileSync(this.configPath, JSON.stringify(this.config, null, 2));
-    } catch (error) {
-      console.error('Error saving config:', error);
-    }
+    const dir = path.dirname(this.configPath);
+    fs.mkdirSync(dir, { recursive: true });
+    const temporaryPath = `${this.configPath}.tmp`;
+    fs.writeFileSync(temporaryPath, JSON.stringify(this.config, null, 2), { mode: 0o600 });
+    fs.renameSync(temporaryPath, this.configPath);
   }
 
   getConfig(): Config {
@@ -92,21 +57,19 @@ export class ConfigManager {
   }
 
   getApiKeys(): Config['apiKeys'] {
-    return this.config.apiKeys.filter(k => k.enabled);
+    return this.config.apiKeys.filter(key => key.enabled);
   }
 
   getKeyById(id: string) {
-    return this.config.apiKeys.find(k => k.id === id);
+    return this.config.apiKeys.find(key => key.id === id);
   }
 
   updateKey(id: string, updates: Partial<Config['apiKeys'][number]>) {
-    const key = this.config.apiKeys.find(k => k.id === id);
-    if (key) {
-      Object.assign(key, updates);
-      this.saveConfig();
-      return true;
-    }
-    return false;
+    const key = this.getKeyById(id);
+    if (!key) return false;
+    Object.assign(key, updates);
+    this.saveConfig();
+    return true;
   }
 
   addKey(key: Config['apiKeys'][number]) {
@@ -115,34 +78,37 @@ export class ConfigManager {
   }
 
   removeKey(id: string) {
-    const index = this.config.apiKeys.findIndex(k => k.id === id);
-    if (index !== -1) {
-      this.config.apiKeys.splice(index, 1);
-      this.saveConfig();
-      return true;
-    }
-    return false;
+    const index = this.config.apiKeys.findIndex(key => key.id === id);
+    if (index < 0) return false;
+    this.config.apiKeys.splice(index, 1);
+    this.saveConfig();
+    return true;
   }
 
-  incrementUsage(id: string, count: number = 1) {
-    const key = this.config.apiKeys.find(k => k.id === id);
-    if (key) {
-      key.used = (key.used || 0) + count;
-      key.lastUsed = new Date().toISOString();
-      this.saveConfig();
-    }
+  updateSettings(updates: Partial<Pick<Config, 'anime' | 'frellmapi' | 'failover'>>) {
+    if (updates.anime) this.config.anime = { ...this.config.anime, ...updates.anime };
+    if (updates.frellmapi) this.config.frellmapi = { ...this.config.frellmapi, ...updates.frellmapi };
+    if (updates.failover) this.config.failover = { ...this.config.failover, ...updates.failover };
+    this.saveConfig();
+  }
+
+  incrementUsage(id: string, count = 1) {
+    const key = this.getKeyById(id);
+    if (!key) return;
+    key.used = (key.used || 0) + count;
+    key.lastUsed = new Date().toISOString();
+    this.saveConfig();
   }
 
   markHealthy(id: string, status: 'healthy' | 'exhausted' | 'error' = 'healthy') {
-    const key = this.config.apiKeys.find(k => k.id === id);
-    if (key) {
-      key.health = status;
-      this.saveConfig();
-    }
+    const key = this.getKeyById(id);
+    if (!key) return;
+    key.health = status;
+    this.saveConfig();
   }
 
   createDefaultConfig() {
-    fs.writeFileSync(this.configPath, JSON.stringify(DEFAULT_CONFIG, null, 2));
-    this.config = DEFAULT_CONFIG;
+    this.config = JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as Config;
+    this.saveConfig();
   }
 }

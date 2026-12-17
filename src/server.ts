@@ -1,4 +1,5 @@
 import path from 'path';
+import fs from 'fs';
 import express from 'express';
 import cors from 'cors';
 import { ConfigManager } from './config/config-manager';
@@ -57,23 +58,35 @@ async function proxyRequest(provider: ProxyRequest['provider'], req: express.Req
 }
 
 app.get('/api/health', (_req, res) => {
-  res.json({
-    status: 'ok',
-    version: appVersion(),
-    uptime: process.uptime(),
-    keys: router.getKeyManager().getStatus(),
-    config: publicConfig()
-  });
+  res.json({ status: 'ok', version: appVersion(), uptime: process.uptime(), keys: router.getKeyManager().getStatus(), config: publicConfig() });
 });
-
 app.get('/api/status', (_req, res) => {
   res.json({ keys: router.getKeyManager().getStatus(), config: publicConfig() });
+});
+app.get('/api/config', (_req, res) => res.json(publicConfig()));
+app.put('/api/config', (req, res) => {
+  const updates = req.body || {};
+  const safeUpdates: Record<string, unknown> = {};
+  if (updates.anime && typeof updates.anime === 'object') {
+    safeUpdates.anime = {
+      enabled: Boolean(updates.anime.enabled),
+      characterName: typeof updates.anime.characterName === 'string' ? updates.anime.characterName.slice(0, 32) : 'Vex'
+    };
+  }
+  if (updates.frellmapi && typeof updates.frellmapi === 'object') {
+    safeUpdates.frellmapi = {
+      enabled: Boolean(updates.frellmapi.enabled),
+      apiKey: typeof updates.frellmapi.apiKey === 'string' ? updates.frellmapi.apiKey.trim() : configManager.getConfig().frellmapi.apiKey,
+      providers: configManager.getConfig().frellmapi.providers || []
+    };
+  }
+  configManager.updateSettings(safeUpdates);
+  res.json({ message: 'Settings saved', config: publicConfig() });
 });
 
 app.get('/api/keys', (_req, res) => {
   res.json(configManager.getConfig().apiKeys.map(({ key, ...safe }) => ({ ...safe, configured: Boolean(key) })));
 });
-
 app.post('/api/keys', (req, res) => {
   const { provider, key, quota = 0, enabled = true, priority = 1 } = req.body || {};
   if (!['openai', 'anthropic', 'google', 'frellmapi'].includes(provider) || typeof key !== 'string' || !key.trim()) {
@@ -84,7 +97,6 @@ app.post('/api/keys', (req, res) => {
   configManager.addKey({ id, provider, key: key.trim(), quota: Number(quota) || 0, used: 0, enabled: Boolean(enabled), priority: Math.max(1, Number(priority) || 1), health: 'healthy' });
   res.status(201).json({ id, provider, configured: true });
 });
-
 app.put('/api/keys/:id', (req, res) => {
   const updates: Record<string, unknown> = {};
   if (typeof req.body?.enabled === 'boolean') updates.enabled = req.body.enabled;
@@ -96,7 +108,6 @@ app.put('/api/keys/:id', (req, res) => {
   }
   res.json({ message: 'Key updated' });
 });
-
 app.delete('/api/keys/:id', (req, res) => {
   if (!configManager.removeKey(req.params.id)) {
     res.status(404).json({ error: 'Key not found' });
@@ -104,21 +115,26 @@ app.delete('/api/keys/:id', (req, res) => {
   }
   res.json({ message: 'Key removed' });
 });
-
 app.post('/api/keys/test', async (req, res) => {
-  const { id } = req.body || {};
-  const key = configManager.getKeyById(id);
+  const key = configManager.getKeyById(req.body?.id);
   if (!key) {
     res.status(404).json({ valid: false, error: 'Key not found' });
     return;
   }
-  const valid = await router.testKey(key);
-  res.json({ valid });
+  res.json({ valid: await router.testKey(key) });
 });
 
 app.all('/openai/*', (req, res) => void proxyRequest('openai', req, res));
 app.all('/anthropic/*', (req, res) => void proxyRequest('anthropic', req, res));
 app.all('/google/*', (req, res) => void proxyRequest('google', req, res));
+
+// In packaged mode the renderer is served by this same loopback server, so relative
+// /api requests work without file:// origin or permissive CORS exceptions.
+const rendererDir = path.join(__dirname, '../renderer');
+if (fs.existsSync(path.join(rendererDir, 'index.html'))) {
+  app.use(express.static(rendererDir));
+  app.get('*', (_req, res) => res.sendFile(path.join(rendererDir, 'index.html')));
+}
 
 function appVersion() {
   return process.env.npm_package_version || '2.1.0';

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { KeyStatus } from '../types';
 
 interface KeyManagerProps {
@@ -7,113 +7,70 @@ interface KeyManagerProps {
 }
 
 const KeyManager: React.FC<KeyManagerProps> = ({ keys, onKeyUpdate }) => {
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [newPriority, setNewPriority] = useState<number>(1);
-
-  const updatePriority = async (id: string, priority: number) => {
+  const updateKey = async (id: string, updates: Record<string, unknown>) => {
     try {
-      await fetch(`/api/keys/${id}`, {
+      const response = await fetch(`/api/keys/${encodeURIComponent(id)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ priority }),
+        body: JSON.stringify(updates)
       });
+      if (!response.ok) throw new Error('Key update failed.');
       onKeyUpdate();
     } catch (error) {
       console.error('Failed to update key:', error);
     }
   };
 
-  const toggleKey = async (id: string, enabled: boolean) => {
-    try {
-      await fetch(`/api/keys/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled }),
-      });
-      onKeyUpdate();
-    } catch (error) {
-      console.error('Failed to toggle key:', error);
-    }
-  };
-
-  const getHealthColor = (health: string) => {
-    switch (health) {
-      case 'healthy': return '#22c55e';
-      case 'exhausted': return '#ef4444';
-      case 'error': return '#f97316';
-      case 'rotating': return '#3b82f6';
-      default: return '#6b7280';
-    }
-  };
-
-  const getHealthIcon = (health: string) => {
+  const healthIcon = (health: string) => {
     switch (health) {
       case 'healthy': return '✓';
       case 'exhausted': return '⚠';
-      case 'error': return '✗';
-      case 'rotating': return '🔄';
-      default: return '?';
+      case 'error': return '!';
+      default: return '•';
     }
   };
 
   return (
     <div className="key-manager">
       <div className="key-grid">
-        {keys.map((key) => (
+        {keys.map(key => (
           <div key={key.id} className="key-card">
             <div className="key-header">
-              <span className={`health-indicator ${key.health}`}>
-                {key.health === 'exhausted' ? (
-                  <span className="pulse">⚠</span>
-                ) : (
-                  getHealthIcon(key.health)
-                )}
-              </span>
+              <span className={`health-indicator ${key.health}`}>{healthIcon(key.health)}</span>
               <div>
                 <h3>{key.provider.toUpperCase()}</h3>
-                <p className="key-id">ID: {key.id.slice(0, 8)}...</p>
+                <p className="key-id">ID: {key.id.slice(0, 12)}</p>
               </div>
             </div>
-
             <div className="key-body">
               <div className="key-stat">
-                <span className="stat-label">Quota Remaining</span>
-                <span className="stat-value">{Math.max(0, key.quotaRemaining)}</span>
+                <span className="stat-label">Quota remaining</span>
+                <span className="stat-value">{key.quotaRemaining > 0 ? key.quotaRemaining : 'Not tracked'}</span>
               </div>
-
               <div className="priority-control">
-                <span>Priority:</span>
-                <select
-                  value={key.priority}
-                  onChange={(e) => updatePriority(key.id, parseInt(e.target.value))}
-                >
-                  <option value={1}>1 (Primary)</option>
-                  <option value={2}>2 (Fallback)</option>
-                  <option value={3}>3 (Backup)</option>
-                  <option value={4}>4 (Disable)</option>
+                <label htmlFor={`priority-${key.id}`}>Priority</label>
+                <select id={`priority-${key.id}`} value={key.priority} onChange={event => updateKey(key.id, { priority: Number(event.target.value) })}>
+                  <option value={1}>1 — Highest</option>
+                  <option value={2}>2 — High</option>
+                  <option value={3}>3 — Normal</option>
+                  <option value={4}>4 — Low</option>
                 </select>
               </div>
             </div>
-
             <div className="key-footer">
               <label className="toggle-switch">
-                <input
-                  type="checkbox"
-                  checked={key.health !== 'exhausted'}
-                  onChange={(e) => toggleKey(key.id, e.target.checked)}
-                />
+                <input type="checkbox" checked={key.enabled} onChange={event => updateKey(key.id, { enabled: event.target.checked })} />
                 <span className="slider"></span>
-                {key.health !== 'exhausted' ? 'Enabled' : 'Disabled'}
+                {key.enabled ? 'Enabled' : 'Disabled'}
               </label>
             </div>
           </div>
         ))}
       </div>
-
       {keys.length === 0 && (
         <div className="empty-state">
-          <h3>No keys configured</h3>
-          <p>Add your API keys in Settings to get started.</p>
+          <h3>No API keys configured</h3>
+          <p>Add a provider key in Settings to connect HeyVex to an AI service.</p>
         </div>
       )}
     </div>

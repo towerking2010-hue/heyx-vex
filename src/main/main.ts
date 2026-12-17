@@ -1,6 +1,7 @@
 import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage } from 'electron';
 import path from 'path';
 import { fork, ChildProcess } from 'child_process';
+import net from 'net';
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -9,6 +10,7 @@ let isQuitting = false;
 
 const isDev = !app.isPackaged;
 const rendererUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:3000';
+const gatewayPort = Number(process.env.HEYVEX_PORT || 8080);
 
 function getAssetPath(name: string): string {
   return path.join(app.getAppPath(), 'assets', name);
@@ -16,15 +18,30 @@ function getAssetPath(name: string): string {
 
 function startServer(): void {
   const serverPath = path.join(__dirname, '../server.js');
-  const userDataPath = app.getPath('userData');
   serverProcess = fork(serverPath, [], {
-    env: { ...process.env, HEYVEX_USER_DATA: userDataPath },
+    env: { ...process.env, HEYVEX_USER_DATA: app.getPath('userData'), HEYVEX_PORT: String(gatewayPort) },
     stdio: ['ignore', 'pipe', 'pipe', 'ipc']
   });
   serverProcess.stdout?.on('data', data => console.log(`[HeyVex server] ${data}`));
   serverProcess.stderr?.on('data', data => console.error(`[HeyVex server] ${data}`));
-  serverProcess.on('exit', (code) => {
+  serverProcess.on('exit', code => {
     if (!isQuitting && code !== 0) console.error(`HeyVex server exited with code ${code}`);
+  });
+}
+
+function waitForGateway(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const check = () => {
+      const socket = net.createConnection({ host: '127.0.0.1', port: gatewayPort });
+      socket.once('connect', () => { socket.destroy(); resolve(); });
+      socket.once('error', () => {
+        socket.destroy();
+        if (Date.now() - started > 15000) reject(new Error('HeyVex gateway did not start within 15 seconds.'));
+        else setTimeout(check, 250);
+      });
+    };
+    check();
   });
 }
 
@@ -37,26 +54,15 @@ function createWindow(): void {
     show: false,
     title: 'HeyVex',
     icon: getAssetPath('icon.png'),
-    webPreferences: {
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true
-    }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
 
-  if (isDev) {
-    void mainWindow.loadURL(rendererUrl);
-    mainWindow.webContents.openDevTools({ mode: 'detach' });
-  } else {
-    void mainWindow.loadFile(path.join(app.getAppPath(), 'dist/renderer/index.html'));
-  }
-
+  const page = isDev ? mainWindow.loadURL(rendererUrl) : mainWindow.loadURL(`http://127.0.0.1:${gatewayPort}/`);
+  void page;
+  if (isDev) mainWindow.webContents.openDevTools({ mode: 'detach' });
   mainWindow.once('ready-to-show', () => mainWindow?.show());
   mainWindow.on('close', event => {
-    if (!isQuitting) {
-      event.preventDefault();
-      mainWindow?.hide();
-    }
+    if (!isQuitting) { event.preventDefault(); mainWindow?.hide(); }
   });
   mainWindow.on('closed', () => { mainWindow = null; });
 }
@@ -83,12 +89,18 @@ function createTray(): void {
   tray.on('click', showWindow);
 }
 
-app.whenReady().then(() => {
-  startServer();
-  createWindow();
-  createTray();
-  ipcMain.handle('heyvex:version', () => app.getVersion());
-  app.on('activate', showWindow);
+app.whenReady().then(async () => {
+  try {
+    startServer();
+    await waitForGateway();
+    createWindow();
+    createTray();
+    ipcMain.handle('heyvex:version', () => app.getVersion());
+    app.on('activate', showWindow);
+  } catch (error) {
+    console.error('Unable to initialize HeyVex:', error);
+    app.quit();
+  }
 });
 
 app.on('before-quit', () => {
@@ -96,7 +108,6 @@ app.on('before-quit', () => {
   serverProcess?.kill();
   serverProcess = null;
 });
-
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin' && !tray) app.quit();
 });
