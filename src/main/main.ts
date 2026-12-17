@@ -160,7 +160,7 @@ function createOverlayWindow(): void {
     movable: false,
     webPreferences: secureWebPreferences()
   });
-  overlayWindow.setAlwaysOnTop(true, 'screen-saver');
+  overlayWindow.setAlwaysOnTop(true, 'floating');
   overlayWindow.setIgnoreMouseEvents(true, { forward: true });
   overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   void overlayWindow.loadURL(overlayUrl());
@@ -312,7 +312,9 @@ function registerDesktopControls(): void {
     const capture = lastScreenCapture;
     if (!capture || Date.now() - capture.capturedAt > 120000) throw new Error('Capture a fresh screen before asking Vex to annotate it.');
     const display = screen.getPrimaryDisplay();
-    if (display.id !== capture.displayId) throw new Error('The primary display changed. Capture a fresh screen first.');
+    const displayWidth = Math.round(display.size.width * display.scaleFactor);
+    const displayHeight = Math.round(display.size.height * display.scaleFactor);
+    if (display.id !== capture.displayId || displayWidth !== capture.displayWidth || displayHeight !== capture.displayHeight) throw new Error('The primary display changed. Capture a fresh screen first.');
     const annotations = normalizeAnnotations(rawAnnotations, capture);
     if (!annotations.length) { clearAnnotations(); return { shown: false, count: 0 }; }
     createOverlayWindow();
