@@ -8,6 +8,8 @@ import { executeWindowsAction, validateComputerAction, ComputerAction } from '..
 let mainWindow: BrowserWindow | null = null;
 let companionWindow: BrowserWindow | null = null;
 let overlayWindow: BrowserWindow | null = null;
+let overlayReady = false;
+let pendingOverlayPayload: OverlayPayload | null = null;
 let tray: Tray | null = null;
 let serverProcess: ChildProcess | null = null;
 let isQuitting = false;
@@ -142,6 +144,7 @@ function createCompanionWindow(): void {
 
 function createOverlayWindow(): void {
   if (overlayWindow && !overlayWindow.isDestroyed()) return;
+  overlayReady = false;
   const bounds = screen.getPrimaryDisplay().bounds;
   overlayWindow = new BrowserWindow({
     x: bounds.x,
@@ -164,34 +167,31 @@ function createOverlayWindow(): void {
   overlayWindow.setIgnoreMouseEvents(true, { forward: true });
   overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   void overlayWindow.loadURL(overlayUrl());
-  overlayWindow.on('closed', () => { overlayWindow = null; });
+  overlayWindow.on('closed', () => { overlayWindow = null; overlayReady = false; pendingOverlayPayload = null; });
+}
+
+function flushPendingOverlayPayload(): void {
+  const target = overlayWindow;
+  const payload = pendingOverlayPayload;
+  if (!target || target.isDestroyed() || !overlayReady || !payload) return;
+  pendingOverlayPayload = null;
+  target.webContents.send('heyvex:annotations', payload);
+  if (payload.annotations.length) target.showInactive();
+  else target.hide();
 }
 
 function dispatchOverlayPayload(payload: OverlayPayload): void {
-  const target = overlayWindow;
-  if (!target || target.isDestroyed()) return;
-  const dispatch = () => {
-    if (!target.isDestroyed()) {
-      target.webContents.send('heyvex:annotations', payload);
-      target.showInactive();
-    }
-  };
-  if (target.webContents.isLoading()) target.webContents.once('did-finish-load', dispatch);
-  else dispatch();
+  pendingOverlayPayload = payload;
+  createOverlayWindow();
+  flushPendingOverlayPayload();
 }
 
 function clearAnnotations(): void {
   const target = overlayWindow;
   if (!target || target.isDestroyed()) return;
   const display = screen.getPrimaryDisplay();
-  const payload: OverlayPayload = { width: display.bounds.width, height: display.bounds.height, annotations: [] };
-  const clear = () => {
-    if (target.isDestroyed()) return;
-    target.webContents.send('heyvex:annotations', payload);
-    target.hide();
-  };
-  if (target.webContents.isLoading()) target.webContents.once('did-finish-load', clear);
-  else clear();
+  pendingOverlayPayload = { width: display.bounds.width, height: display.bounds.height, annotations: [] };
+  flushPendingOverlayPayload();
 }
 
 function normalizeAnnotations(raw: unknown, capture: NonNullable<typeof lastScreenCapture>): OverlayAnnotation[] {
@@ -307,6 +307,8 @@ function registerDesktopControls(): void {
     if (typeof id !== 'string' || !id.trim() || id.length > 80) return;
     sendWorkspaceEvent('heyvex:open-conversation', id);
   });
+
+  ipcMain.on('heyvex:overlay-ready', () => { overlayReady = true; flushPendingOverlayPayload(); });
 
   ipcMain.handle('heyvex:show-annotations', (_event, rawAnnotations: unknown) => {
     const capture = lastScreenCapture;
