@@ -298,6 +298,20 @@ function registerDesktopControls(): void {
     sendWorkspaceEvent('heyvex:open-conversation', id);
   });
 
+  ipcMain.handle('heyvex:show-annotations', (_event, rawAnnotations: unknown) => {
+    if (!computerControlEnabled) throw new Error('Enable computer control before asking Vex to annotate the screen.');
+    const capture = lastScreenCapture;
+    if (!capture || Date.now() - capture.capturedAt > 120000) throw new Error('Capture a fresh screen before asking Vex to annotate it.');
+    const display = screen.getPrimaryDisplay();
+    if (display.id !== capture.displayId) throw new Error('The primary display changed. Capture a fresh screen first.');
+    const annotations = normalizeAnnotations(rawAnnotations, capture);
+    if (!annotations.length) { clearAnnotations(); return { shown: false, count: 0 }; }
+    createOverlayWindow();
+    dispatchOverlayPayload({ width: display.bounds.width, height: display.bounds.height, annotations });
+    return { shown: true, count: annotations.length };
+  });
+  ipcMain.on('heyvex:clear-annotations', clearAnnotations);
+
 
   ipcMain.on('heyvex:hide-companion', () => companionWindow?.hide());
   ipcMain.on('heyvex:show-workspace', showWindow);
@@ -345,6 +359,7 @@ function registerDesktopControls(): void {
 
   ipcMain.handle('heyvex:disable-computer-control', () => {
     computerControlEnabled = false;
+    clearAnnotations();
     return { enabled: false };
   });
 
@@ -387,10 +402,12 @@ function registerDesktopControls(): void {
 
   globalShortcut.register('Alt+Shift+Escape', () => {
     computerControlEnabled = false;
+    clearAnnotations();
     mainWindow?.webContents.send('heyvex:computer-control-stopped');
     companionWindow?.webContents.send('heyvex:computer-control-stopped');
   });
 
+  globalShortcut.register('Alt+Shift+O', clearAnnotations);
   const registered = globalShortcut.register('Alt+Shift+V', toggleCompanion);
   if (!registered) console.warn('Unable to register Alt+Shift+V; another application may already use it.');
 }
@@ -417,6 +434,8 @@ app.on('before-quit', () => {
   computerControlEnabled = false;
   serverProcess?.kill();
   serverProcess = null;
+  overlayWindow?.close();
+  overlayWindow = null;
 });
 
 app.on('window-all-closed', () => {
