@@ -1,32 +1,44 @@
 # HeyVex
 
-HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intended direction combines a persistent desktop character and computer-use assistant with a local service that connects to multiple AI providers.
+HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intended product direction combines HeyClicky's persistent companion and agent workspace with Skydive-style real-time computer operation.
 
-**Current repository status:** active implementation / work in progress. The desktop shell, separate floating companion, local provider gateway, multi-provider chat, persistent local conversation history, basic dictation, system speech playback, and explicit single-screen snapshots are implemented and CI-verified. An initial Windows-only OpenAI tool-calling loop can move/click/scroll/type/press, with a native approval dialog for every action, refreshed screenshots after approved actions, and an emergency stop shortcut. Continuous live screen perception, multi-monitor awareness, persistent agent sessions, long-term memory, scheduled routines, and service integrations are not yet complete. The native Windows input path still needs hands-on runtime verification on Windows. Do not treat the current app as a finished HeyClicky or Skydive replacement.
+**Status: active development, not a finished HeyClicky/Skydive replacement.** The current branch contains a working foundation for the desktop shell, local provider gateway, chat, local conversation history, basic voice, screen snapshots, and an initial permissioned Windows computer-action loop. Live continuous screen perception, a full agent system, integrations, and several desktop-companion experiences remain to be built. The native input path and packaged installer still require hands-on Windows verification.
 
-## Current foundation
+## Implemented foundation
 
 - Electron desktop shell with a system-tray entry point.
-- React + Vite dashboard.
-- Local Express gateway for OpenAI, Anthropic, and Google-compatible routes.
-- API-key storage, priority selection, usage counters, and basic failover scaffolding.
-- Optional Frellmapi fallback integration.
-- Separate always-on-top Vex companion window with a global summon/hide shortcut\n- Text chat through user-provided OpenAI, Anthropic, or Google API keys\n- Locally persisted conversation history with open, delete, and new-chat controls\n- Browser/system speech dictation where supported, plus system text-to-speech playback\n- User-triggered primary-display snapshots sent to the selected multimodal provider\n- Initial Windows computer actions (move, click, scroll, type, limited key presses), currently through OpenAI tool calling\n- Native per-action confirmation, session-level opt-in, refreshed screen feedback after approved actions, and Alt + Shift + Escape emergency stop\n- Vex character component used by the floating companion.
+- Separate always-on-top Vex companion window and global summon/hide shortcut.
+- React + Vite dashboard and local Express gateway.
+- OpenAI, Anthropic, and Google provider adapters with user-supplied API keys.
+- Key priority, usage counters, quota-aware selection, and basic failover.
+- Local conversation history with new-chat, open, and delete controls.
+- Basic dictation using the system/browser speech service where supported.
+- System text-to-speech playback for assistant replies.
+- Explicit primary-display screenshots sent to the selected multimodal provider.
+- Initial Windows-only computer actions: move, click, scroll, type, and a limited set of key presses.
+- OpenAI tool-calling loop for computer actions, with a native approval dialog for each action.
+- Fresh screenshot capture after each approved action, so the model can inspect the result before proposing the next action.
+- Session-level computer-control opt-in and the Alt + Shift + Escape emergency stop.
+- Windows configuration encryption using AES-256-GCM with a master key protected by the current user's DPAPI profile.
+- CI tests for configuration persistence, key selection, quota enforcement, and computer-action validation.
+
+## Known gaps
+
+- No continuous live video/screen stream or low-latency real-time audio session yet.
+- Computer use is currently Windows-only and OpenAI tool-calling only; no drag, general hotkeys, multi-monitor targeting, or robust active-window awareness.
+- Computer actions are limited to four per assistant turn and require individual approval.
+- Windows input injection may be blocked by Windows integrity-level boundaries when the target app is elevated.
+- Voice input depends on the installed speech-recognition service and may not be available in every Electron/runtime configuration.
+- Conversation text is stored locally as JSON and is not encrypted yet. Screenshots are not saved in conversation history.
+- Non-Windows configuration currently falls back to local JSON storage rather than OS-backed encryption.
+- Persistent specialised agents, agent-specific memory, long-term user memory, routines, browser automation, connected services, annotations, and visual walkthroughs are not complete.
+- The floating character and dashboard are still a foundation, not a finished visual recreation of HeyClicky.
 
 ## Requirements
 
 - Node.js 20 or newer
 - npm 10 or newer
 - Windows 10/11 for the primary desktop target
-
-## Security and current limitations
-
-- The local gateway binds to loopback and does not return API-key values through its status endpoints.
-- On Windows, the configuration (including API keys) is encrypted with AES-256-GCM and its master key is protected using the current Windows user's DPAPI profile. The encryption is tied to that Windows account. On non-Windows development environments, configuration falls back to local JSON storage.\n- Text conversation history is stored locally as JSON and is not OS-keychain encrypted yet. Do not share the app's user-data directory or its contents.
-- Screen snapshots are captured only after an explicit user request or after an individually approved computer action. They are sent to the selected AI provider and are not stored in conversation history.
-- Computer control is Windows-only, disabled by default, and limited to OpenAI-compatible tool calling at this stage. Every action requires a native confirmation dialog. `Alt + Shift + Escape` is the emergency stop.
-- Windows input injection uses the operating system's input APIs and can be blocked when the target application runs at a higher integrity level. See [Microsoft SendInput documentation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput).
-- These capabilities have passed CI compilation and automated tests, but the packaged desktop experience still requires hands-on testing on Windows.
 
 ## Development
 
@@ -35,62 +47,73 @@ npm install
 npm run dev:electron
 ```
 
-The development command compiles the Electron main process, starts the local gateway, starts Vite, and opens the desktop app.
+The development command generates desktop icons, compiles the Electron main process, starts the local gateway, starts Vite, and opens the desktop app.
 
-For dashboard-only work, use `npm run dev`. For the gateway alone, use `npm run dev:server`.
+For dashboard-only work, use npm run dev. For the gateway alone, use npm run dev:server.
 
-## Build
+## Build and package
 
 ```bash
 npm run typecheck
+npm test
 npm run build
 npm run dist:win
 ```
 
-Packaged artifacts are written to `release/`.
+Platform packaging commands are npm run dist:win, npm run dist:mac, and npm run dist:linux. Icons are generated by npm run generate:icons without external image dependencies. Packaged artifacts are written to release/.
 
 ## Local API
 
-The gateway binds to `127.0.0.1` by default and listens on port `8080`. Provider routes are mounted under:
+The gateway binds to 127.0.0.1 by default and listens on port 8080. Provider routes are mounted under:
 
-- `/openai/*`
-- `/anthropic/*`
-- `/google/*`
+- /openai/*
+- /anthropic/*
+- /google/*
 
-Dashboard endpoints include `/api/health`, `/api/status`, and `/api/keys`.
+Dashboard endpoints include /api/health, /api/status, /api/config, /api/keys, /api/conversations, and /api/conversations/:id.
 
 The gateway is intended for local use. Do not expose port 8080 to a network or the public internet. A local authentication/token layer and stricter request policy are required before supporting remote access.
 
 ## Configuration and secrets
 
-On first launch, HeyVex stores its writable configuration under Electron's per-user application data directory. When running the server directly, it uses `data/config.json` in the project directory. Never commit real API keys. Use `data/config.example.json` as a reference only.
+On first launch, HeyVex stores writable configuration under Electron's per-user application data directory. On Windows, provider credentials are encrypted at rest with AES-256-GCM; the encryption key is protected by DPAPI for the current Windows user. The encrypted configuration cannot be moved to a different Windows user account and expected to decrypt. On non-Windows development environments, configuration falls back to local JSON storage.
+
+When running the server directly, it uses data/config.json in the project directory. Never commit real API keys. Use data/config.example.json as a reference only.
+
+The conversation-history file is local but currently plaintext. Do not share the app's user-data directory or its contents.
 
 ## Project layout
 
-- `components/` — React dashboard components
-- `src/main/main.ts` — Electron main process
-- `src/server.ts` — local API gateway and dashboard API
-- `src/config/` — configuration persistence
-- `src/proxy/` — key selection, routing, and provider adapters
-- `src/types/` — shared backend types
-- `main.tsx` — Vite renderer entry point
+- components/ — React dashboard and chat components
+- src/main/ — Electron main process and isolated preload bridge
+- src/server.ts — local API gateway and dashboard API
+- src/config/ — configuration persistence and Windows encryption
+- src/conversations/ — local conversation history
+- src/automation/ — Windows input driver and action validation
+- src/proxy/ — key selection, routing, and provider adapters
+- src/types/ — shared backend and renderer types
+- scripts/generate-icons.mjs — dependency-free platform icon generator
 
 ## Product roadmap
 
-1. Stabilize the desktop shell, gateway lifecycle, settings, and key management.
-2. Add a secure preload bridge and reliable global companion summon/hide behavior.
-3. Add voice input/output and conversational sessions.
-4. Add opt-in screen capture and visual context.
-5. Add permissioned computer-use tools with visible actions, confirmations, and emergency stop.
-6. Add diagnostics, request history, tests, and signed Windows packaging.
+1. Complete manual Windows verification of the packaged desktop shell, companion, gateway, DPAPI storage, and computer input.
+2. Improve the companion into a compact, interactive floating assistant with a richer quick-peek and chat experience.
+3. Add low-latency conversational voice, interruption, voice selection, and robust dictation.
+4. Replace isolated snapshots with opt-in continuous screen perception and a visible pause/stop control.
+5. Expand computer use with drag, safe key combinations, active-window context, multi-monitor support, and visible action progress.
+6. Build persistent specialised agents with task progress, cancellation, retries, agent-specific context, and scheduled routines.
+7. Add editable long-term memory, browser automation, MCP connections, and supported service integrations.
+8. Encrypt local conversation history, add diagnostics/audit controls, and finish accessibility and responsive UI work.
 
-Features are only considered complete after they work in a packaged Windows build and pass manual verification.
+A feature is only considered complete when its implementation exists, its build passes, and it has been tested in the packaged desktop application. A UI placeholder or successful TypeScript build alone is not completion.
 
-## Security notes
+## Security rules
 
 - API keys must never be returned by dashboard/status endpoints.
 - Provider credentials are injected by HeyVex; caller-supplied authorization headers and provider key query parameters are stripped.
 - The gateway binds to loopback by default.
+- Computer control is off by default. Every action requires native user approval; Alt + Shift + Escape disables it.
+- Screen snapshots are captured only on explicit request or after an approved computer action, then sent to the selected AI provider. They are not written to conversation history.
 - Do not add screen capture, input automation, or remote-control behavior without clear user consent and visible controls.
 
 ## License
