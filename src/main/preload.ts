@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld('heyvex', {
   enableComputerControl: () => ipcRenderer.invoke('heyvex:enable-computer-control') as Promise<{ enabled: boolean }>,
   disableComputerControl: () => ipcRenderer.invoke('heyvex:disable-computer-control') as Promise<{ enabled: boolean }>,
   runComputerAction: (action: unknown) => ipcRenderer.invoke('heyvex:computer-action', action) as Promise<{ approved: boolean; reason?: string }>,
-  showAnnotations: (annotations: DesktopAnnotation[]) => ipcRenderer.send('heyvex:show-annotations', annotations),
+  showAnnotations: (annotations: DesktopAnnotation[]) => ipcRenderer.invoke('heyvex:show-annotations', annotations),
   clearAnnotations: () => ipcRenderer.send('heyvex:clear-annotations'),
   onAnnotations: (callback: (payload: OverlayPayload) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, payload: OverlayPayload) => callback(payload);
