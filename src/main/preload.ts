@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { DesktopAnnotation } from '../types/annotations';
 
 contextBridge.exposeInMainWorld('heyvex', {
   hideCompanion: () => ipcRenderer.send('heyvex:hide-companion'),
@@ -8,6 +9,13 @@ contextBridge.exposeInMainWorld('heyvex', {
   enableComputerControl: () => ipcRenderer.invoke('heyvex:enable-computer-control') as Promise<{ enabled: boolean }>,
   disableComputerControl: () => ipcRenderer.invoke('heyvex:disable-computer-control') as Promise<{ enabled: boolean }>,
   runComputerAction: (action: unknown) => ipcRenderer.invoke('heyvex:computer-action', action) as Promise<{ approved: boolean; reason?: string }>,
+  showAnnotations: (annotations: DesktopAnnotation[]) => ipcRenderer.send('heyvex:show-annotations', annotations),
+  clearAnnotations: () => ipcRenderer.send('heyvex:clear-annotations'),
+  onAnnotations: (callback: (annotations: DesktopAnnotation[]) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, annotations: DesktopAnnotation[]) => callback(annotations);
+    ipcRenderer.on('heyvex:annotations', listener);
+    return () => ipcRenderer.removeListener('heyvex:annotations', listener);
+  },
   sendQuickPrompt: (prompt: string) => ipcRenderer.send('heyvex:quick-prompt', prompt),
   openConversation: (id: string) => ipcRenderer.send('heyvex:open-conversation', id),
   onQuickPrompt: (callback: (prompt: string) => void) => {
