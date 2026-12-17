@@ -31,6 +31,7 @@ export interface Config {
   };
   frellmapi: FrellmapiConfig;
   port: number;
+  shortcut: string;
   anime: { enabled: boolean; characterName: string };
   failover: { autoRotate: boolean; retryAttempts: number; fallbackDelayMs: number };
 }
