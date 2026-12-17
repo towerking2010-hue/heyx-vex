@@ -53,12 +53,11 @@ function createWindow(): void {
     minHeight: 560,
     show: false,
     title: 'HeyVex',
-    icon: getAssetPath('icon.png'),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
 
-  const page = isDev ? mainWindow.loadURL(rendererUrl) : mainWindow.loadURL(`http://127.0.0.1:${gatewayPort}/`);
-  void page;
+  if (isDev) void mainWindow.loadURL(rendererUrl);
+  else void mainWindow.loadURL(`http://127.0.0.1:${gatewayPort}/`);
   if (isDev) mainWindow.webContents.openDevTools({ mode: 'detach' });
   mainWindow.once('ready-to-show', () => mainWindow?.show());
   mainWindow.on('close', event => {

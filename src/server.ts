@@ -10,7 +10,7 @@ const app = express();
 const configPath = process.env.HEYVEX_CONFIG_PATH ||
   path.join(process.env.HEYVEX_USER_DATA || process.cwd(), 'config.json');
 const configManager = new ConfigManager(configPath);
-const router = new ProxyRouter(configManager.getConfig());
+const router = new ProxyRouter(configManager.getConfig(), (id, count) => configManager.incrementUsage(id, count));
 
 app.disable('x-powered-by');
 app.use(cors({ origin: process.env.HEYVEX_ALLOWED_ORIGIN || 'http://127.0.0.1:3000' }));

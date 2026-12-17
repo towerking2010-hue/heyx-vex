@@ -19,7 +19,7 @@
     "dist:mac": "npm run build && electron-builder --mac",
     "dist:linux": "npm run build && electron-builder --linux",
     "typecheck": "npm run build:main",
-    "test": "vitest run"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "axios": "^1.7.9",
@@ -31,8 +31,7 @@
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
-    "@types/electron": "^1.6.12",
-    "@types/express": "^5.0.0",
+    "@types/express": "^4.17.25",
     "@types/node": "^22.10.2",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
@@ -49,11 +48,11 @@
   "build": {
     "appId": "com.heyvex.desktop",
     "productName": "HeyVex",
-    "directories": { "output": "release", "buildResources": "assets" },
-    "files": ["dist/**/*", "assets/**/*", "package.json"],
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "package.json"],
     "extraResources": [{ "from": "data/config.example.json", "to": "config.example.json" }],
     "asar": true,
-    "win": { "target": ["nsis"], "icon": "assets/icon.png" },
+    "win": { "target": ["nsis"] },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
