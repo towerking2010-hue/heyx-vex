@@ -79,9 +79,10 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           model,
           stream: false,
           messages: [
-            { role: 'system', content: 'You are Vex, a capable desktop AI companion. Be attentive, clear, and helpful. Never claim to have seen or controlled the user’s screen or computer unless a real computer-use tool has explicitly provided that capability in this session.' },
+            { role: 'system', content: 'You are Vex, a capable desktop AI companion. Be attentive, clear, and helpful. Never claim to have seen or controlled the user’s screen or computer unless a real computer-use tool has explicitly provided that capability in this session.' + (computerControlEnabled ? ' Computer control is enabled. You may use computer_action when necessary. Use coordinates relative to the most recently shared screenshot. Every action requires separate user approval; never retry a declined action. Ask for a fresh screen snapshot if you lack current visual context.' : '') + (() => { const info = [...nextMessages].reverse().find(message => message.screenInfo)?.screenInfo; return info ? ' Latest screenshot is ' + info.imageWidth + 'x' + info.imageHeight + '; primary display is ' + info.displayWidth + 'x' + info.displayHeight + '. Use screenshot-image coordinates for computer actions.' : ''; })() },
             ...nextMessages.map(message => ({ role: message.role, content: message.imageDataUrl ? [{ type: 'text', text: message.content }, { type: 'image_url', image_url: { url: message.imageDataUrl, detail: 'high' } }] : message.content }))
-          ]
+          ],
+          ...(computerControlEnabled ? { tools: [COMPUTER_TOOL], tool_choice: 'auto' } : {})
         };
       } else if (provider === 'anthropic') {
         endpoint = '/anthropic/v1/messages';
