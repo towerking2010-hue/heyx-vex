@@ -7,7 +7,8 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 ## Implemented foundation
 
 - Electron desktop shell with a system-tray entry point.
-- Separate always-on-top Vex companion window with quick ask, recent-chat navigation, and a global summon/hide shortcut.
+- Persistent always-on-top top-centre Vex pill, with hover expansion, quick ask, recent-chat navigation, and a global summon/hide shortcut.
+- Expanded pill panel with provider readiness, workspace launch, and recent conversation shortcuts.
 - React + Vite dashboard and local Express gateway.
 - OpenAI, Anthropic, and Google provider adapters with user-supplied API keys.
 - Key priority, usage counters, quota-aware selection, and basic failover.
@@ -33,7 +34,7 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 - Conversation text is stored locally as JSON and is not encrypted yet. Screenshots are not saved in conversation history.
 - Non-Windows configuration currently falls back to local JSON storage rather than OS-backed encryption.
 - Persistent specialised agents, agent-specific memory, long-term user memory, routines, browser automation, connected services, and step-by-step visual walkthroughs are not complete. Current annotations are basic, screenshot-relative overlays without scroll anchoring or multi-monitor support.
-- The floating character and dashboard are still a foundation, not a finished visual recreation of HeyClicky.
+- The new top-centre pill is the primary companion surface, but it is an original HeyVex implementation rather than a pixel-perfect HeyClicky recreation; the old companion component remains as legacy code.
 
 ## Requirements
 
@@ -100,7 +101,7 @@ The conversation-history file is local but currently plaintext. Do not share the
 See [docs/HEYVEX_PARITY_MATRIX.md](docs/HEYVEX_PARITY_MATRIX.md) for the current feature-by-feature status and verification requirements.
 
 1. Complete manual Windows verification of the packaged desktop shell, companion, gateway, DPAPI storage, and computer input.
-2. Improve the companion into a compact, interactive floating assistant with a richer quick-peek and chat experience.
+2. Refine the top-centre pill interaction, add task/activity cards, and test hover, focus, multi-monitor placement, and workspace handoff in the packaged Windows app.
 3. Add low-latency conversational voice, interruption, voice selection, and robust dictation.
 4. Replace isolated snapshots with opt-in continuous screen perception and a visible pause/stop control.
 5. Expand computer use with drag, safe key combinations, active-window context, multi-monitor support, and visible action progress.
