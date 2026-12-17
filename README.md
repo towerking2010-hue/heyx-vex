@@ -97,6 +97,8 @@ The conversation-history file is local but currently plaintext. Do not share the
 
 ## Product roadmap
 
+See [docs/HEYVEX_PARITY_MATRIX.md](docs/HEYVEX_PARITY_MATRIX.md) for the current feature-by-feature status and verification requirements.
+
 1. Complete manual Windows verification of the packaged desktop shell, companion, gateway, DPAPI storage, and computer input.
 2. Improve the companion into a compact, interactive floating assistant with a richer quick-peek and chat experience.
 3. Add low-latency conversational voice, interruption, voice selection, and robust dictation.
