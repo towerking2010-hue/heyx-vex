@@ -3,7 +3,7 @@ import type { KeyStatus } from '../src/types';
 import './ChatWorkspace.css';
 
 type Provider = 'openai' | 'anthropic' | 'google';
-type Message = { role: 'user' | 'assistant'; content: string; id: string };
+type Message = { role: 'user' | 'assistant'; content: string; id: string; imageDataUrl?: string };
 
 const defaultModels: Record<Provider, string> = {
   openai: 'gpt-4o-mini',
@@ -27,6 +27,8 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [attachment, setAttachment] = useState<{ dataUrl: string; displayName: string } | null>(null);
+  const [capturing, setCapturing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeRequest = useRef<AbortController | null>(null);
 
@@ -53,10 +55,11 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
       return;
     }
 
-    const userMessage: Message = { role: 'user', content: text, id: crypto.randomUUID() };
+    const userMessage: Message = { role: 'user', content: text, id: crypto.randomUUID(), imageDataUrl: attachment?.dataUrl };
     const nextMessages = [...messages, userMessage];
     setMessages(nextMessages);
     setDraft('');
+    setAttachment(null);
     setError('');
     setIsLoading(true);
     const controller = new AbortController();
@@ -72,7 +75,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           stream: false,
           messages: [
             { role: 'system', content: 'You are Vex, a capable desktop AI companion. Be attentive, clear, and helpful. Never claim to have seen or controlled the user’s screen or computer unless a real computer-use tool has explicitly provided that capability in this session.' },
-            ...nextMessages.map(message => ({ role: message.role, content: message.content }))
+            ...nextMessages.map(message => ({ role: message.role, content: message.imageDataUrl ? [{ type: 'text', text: message.content }, { type: 'image_url', image_url: { url: message.imageDataUrl, detail: 'high' } }] : message.content }))
           ]
         };
       } else if (provider === 'anthropic') {
@@ -81,7 +84,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           model,
           max_tokens: 2048,
           system: 'You are Vex, a capable desktop AI companion. Be attentive, clear, and helpful. Never claim to have seen or controlled the user’s screen or computer unless a real computer-use tool has explicitly provided that capability in this session.',
-          messages: nextMessages.map(message => ({ role: message.role, content: message.content }))
+          messages: nextMessages.map(message => ({ role: message.role, content: message.imageDataUrl ? [{ type: 'text', text: message.content }, { type: 'image', source: { type: 'base64', media_type: message.imageDataUrl.match(/^data:(.*?);base64,/)?.[1] || 'image/png', data: message.imageDataUrl.split(',')[1] } }] : message.content }))
         };
       } else {
         endpoint = `/google/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -89,7 +92,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           systemInstruction: { parts: [{ text: 'You are Vex, a capable desktop AI companion. Be attentive, clear, and helpful. Never claim to have seen or controlled the user’s screen or computer unless a real computer-use tool has explicitly provided that capability in this session.' }] },
           contents: nextMessages.map(message => ({
             role: message.role === 'assistant' ? 'model' : 'user',
-            parts: [{ text: message.content }]
+            parts: message.imageDataUrl ? [{ text: message.content }, { inline_data: { mime_type: message.imageDataUrl.match(/^data:(.*?);base64,/)?.[1] || 'image/png', data: message.imageDataUrl.split(',')[1] } }] : [{ text: message.content }]
           }))
         };
       }
@@ -123,6 +126,19 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   };
 
   const stopResponse = () => activeRequest.current?.abort();
+
+  const captureScreen = async () => {
+    setCapturing(true);
+    setError('');
+    try {
+      const result = await window.heyvex.captureScreen();
+      setAttachment(result);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Screen capture failed.');
+    } finally {
+      setCapturing(false);
+    }
+  };
 
   return (
     <section className="chat-workspace">
@@ -164,7 +180,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
         {messages.map(message => (
           <article className={`chat-message ${message.role}`} key={message.id}>
             <div className="chat-message-avatar">{message.role === 'assistant' ? 'V' : 'You'}</div>
-            <div className="chat-message-content">{message.content}</div>
+            <div className="chat-message-content">{message.content}{message.imageDataUrl && <img className="chat-message-image" src={message.imageDataUrl} alt="Screen snapshot shared with Vex" />}</div>
           </article>
         ))}
         {isLoading && <div className="chat-thinking" role="status"><span /><span /><span /> Vex is thinking…</div>}
@@ -173,6 +189,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
       {error && <div className="chat-error" role="alert">{error}</div>}
 
       <div className="chat-composer">
+        {attachment && <div className="chat-attachment-preview"><img src={attachment.dataUrl} alt="Screen snapshot preview" /><div><strong>{attachment.displayName}</strong><span>Snapshot ready to send with your next message</span></div><button onClick={() => setAttachment(null)} aria-label="Remove screen snapshot">×</button></div>}
         <textarea
           value={draft}
           onChange={event => setDraft(event.target.value)}
@@ -182,7 +199,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           aria-label="Message Vex"
         />
         <div className="chat-composer-footer">
-          <span>Enter to send · Shift + Enter for a new line</span>
+          <div className="chat-composer-tools"><button className="chat-attach-button" type="button" onClick={() => void captureScreen()} disabled={capturing || isLoading}>{capturing ? 'Capturing…' : 'Capture screen'}</button><span>Only captured when requested; sent with your next message.</span></div>
           {isLoading
             ? <button className="chat-send-button stop" onClick={stopResponse}>Stop</button>
             : <button className="chat-send-button" onClick={() => void sendMessage()} disabled={!canSend}>Send</button>}
