@@ -1,0 +1,195 @@
+import React, { useEffect, useRef, useState } from 'react';
+import type { KeyStatus } from '../src/types';
+import './ChatWorkspace.css';
+
+type Provider = 'openai' | 'anthropic' | 'google';
+type Message = { role: 'user' | 'assistant'; content: string; id: string };
+
+const defaultModels: Record<Provider, string> = {
+  openai: 'gpt-4o-mini',
+  anthropic: 'claude-3-5-haiku-latest',
+  google: 'gemini-2.0-flash'
+};
+
+interface ChatWorkspaceProps {
+  keys: KeyStatus[];
+  onOpenSettings: () => void;
+}
+
+function extractError(data: any): string {
+  return data?.error?.message || data?.error || data?.message || 'The provider returned an unexpected response.';
+}
+
+const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) => {
+  const [provider, setProvider] = useState<Provider>('openai');
+  const [model, setModel] = useState(defaultModels.openai);
+  const [draft, setDraft] = useState('');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const activeRequest = useRef<AbortController | null>(null);
+
+  const availableKeys = keys.filter(key => key.provider === provider && key.enabled && key.configured && key.health !== 'exhausted');
+  const canSend = Boolean(draft.trim()) && !isLoading && availableKeys.length > 0;
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+  }, [messages, isLoading]);
+
+  useEffect(() => () => activeRequest.current?.abort(), []);
+
+  const changeProvider = (next: Provider) => {
+    setProvider(next);
+    setModel(defaultModels[next]);
+    setError('');
+  };
+
+  const sendMessage = async () => {
+    const text = draft.trim();
+    if (!text || isLoading) return;
+    if (!availableKeys.length) {
+      setError(`Add an enabled ${provider} API key in Settings before chatting.`);
+      return;
+    }
+
+    const userMessage: Message = { role: 'user', content: text, id: crypto.randomUUID() };
+    const nextMessages = [...messages, userMessage];
+    setMessages(nextMessages);
+    setDraft('');
+    setError('');
+    setIsLoading(true);
+    const controller = new AbortController();
+    activeRequest.current = controller;
+
+    try {
+      let endpoint = '';
+      let body: any;
+      if (provider === 'openai') {
+        endpoint = '/openai/v1/chat/completions';
+        body = {
+          model,
+          stream: false,
+          messages: [
+            { role: 'system', content: 'You are Vex, a capable desktop AI companion. Be attentive, clear, and helpful. Never claim to have seen or controlled the user’s screen or computer unless a real computer-use tool has explicitly provided that capability in this session.' },
+            ...nextMessages.map(message => ({ role: message.role, content: message.content }))
+          ]
+        };
+      } else if (provider === 'anthropic') {
+        endpoint = '/anthropic/v1/messages';
+        body = {
+          model,
+          max_tokens: 2048,
+          system: 'You are Vex, a capable desktop AI companion. Be attentive, clear, and helpful. Never claim to have seen or controlled the user’s screen or computer unless a real computer-use tool has explicitly provided that capability in this session.',
+          messages: nextMessages.map(message => ({ role: message.role, content: message.content }))
+        };
+      } else {
+        endpoint = `/google/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        body = {
+          systemInstruction: { parts: [{ text: 'You are Vex, a capable desktop AI companion. Be attentive, clear, and helpful. Never claim to have seen or controlled the user’s screen or computer unless a real computer-use tool has explicitly provided that capability in this session.' }] },
+          contents: nextMessages.map(message => ({
+            role: message.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: message.content }]
+          }))
+        };
+      }
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(extractError(data));
+
+      let answer = '';
+      if (provider === 'openai') answer = data.choices?.[0]?.message?.content || '';
+      else if (provider === 'anthropic') answer = (data.content || []).filter((part: any) => part.type === 'text').map((part: any) => part.text).join('\n');
+      else answer = (data.candidates?.[0]?.content?.parts || []).map((part: any) => part.text || '').join('\n');
+
+      if (!answer.trim()) throw new Error('The provider returned an empty response.');
+      setMessages(current => [...current, { role: 'assistant', content: answer, id: crypto.randomUUID() }]);
+    } catch (caught) {
+      if (caught instanceof DOMException && caught.name === 'AbortError') {
+        setMessages(current => [...current, { role: 'assistant', content: 'Response stopped.', id: crypto.randomUUID() }]);
+      } else {
+        setError(caught instanceof Error ? caught.message : 'Unable to contact the AI provider.');
+      }
+    } finally {
+      if (activeRequest.current === controller) activeRequest.current = null;
+      setIsLoading(false);
+    }
+  };
+
+  const stopResponse = () => activeRequest.current?.abort();
+
+  return (
+    <section className="chat-workspace">
+      <header className="chat-heading">
+        <div>
+          <h2>Chat with Vex</h2>
+          <p>Ask questions and work through ideas together.</p>
+        </div>
+        <button className="chat-new-button" onClick={() => { if (!isLoading) { setMessages([]); setError(''); } }} disabled={isLoading}>New chat</button>
+      </header>
+
+      <div className="chat-controls">
+        <label>
+          <span>Provider</span>
+          <select value={provider} onChange={event => changeProvider(event.target.value as Provider)}>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="google">Google Gemini</option>
+          </select>
+        </label>
+        <label className="chat-model-control">
+          <span>Model</span>
+          <input value={model} onChange={event => setModel(event.target.value)} aria-label="Model name" />
+        </label>
+        <span className={`chat-key-indicator ${availableKeys.length ? 'ready' : 'missing'}`}>
+          {availableKeys.length ? `${availableKeys.length} key${availableKeys.length === 1 ? '' : 's'} ready` : 'No active key'}
+        </span>
+      </div>
+
+      <div className="chat-transcript" ref={scrollRef} aria-live="polite">
+        {!messages.length && (
+          <div className="chat-empty">
+            <div className="chat-empty-orb">V</div>
+            <h3>What shall we work on?</h3>
+            <p>Start a conversation with Vex. Your provider key stays in the local HeyVex gateway and is not sent to this interface.</p>
+            {!availableKeys.length && <button onClick={onOpenSettings}>Add an AI provider key</button>}
+          </div>
+        )}
+        {messages.map(message => (
+          <article className={`chat-message ${message.role}`} key={message.id}>
+            <div className="chat-message-avatar">{message.role === 'assistant' ? 'V' : 'You'}</div>
+            <div className="chat-message-content">{message.content}</div>
+          </article>
+        ))}
+        {isLoading && <div className="chat-thinking" role="status"><span /><span /><span /> Vex is thinking…</div>}
+      </div>
+
+      {error && <div className="chat-error" role="alert">{error}</div>}
+
+      <div className="chat-composer">
+        <textarea
+          value={draft}
+          onChange={event => setDraft(event.target.value)}
+          onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }}
+          placeholder={availableKeys.length ? 'Message Vex…' : 'Add a provider key to start chatting'}
+          rows={3}
+          aria-label="Message Vex"
+        />
+        <div className="chat-composer-footer">
+          <span>Enter to send · Shift + Enter for a new line</span>
+          {isLoading
+            ? <button className="chat-send-button stop" onClick={stopResponse}>Stop</button>
+            : <button className="chat-send-button" onClick={() => void sendMessage()} disabled={!canSend}>Send</button>}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default ChatWorkspace;
