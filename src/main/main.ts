@@ -36,7 +36,17 @@ function workspaceUrl(): string {
 }
 
 function companionUrl(): string {
-  return `${workspaceUrl()}?surface=companion`;
+  return `${workspaceUrl()}?surface=pill`;
+}
+
+function setCompanionExpanded(expanded: boolean): void {
+  if (!companionWindow || companionWindow.isDestroyed()) return;
+  const display = screen.getDisplayMatching(companionWindow.getBounds());
+  const workArea = display.workArea;
+  const width = expanded ? 430 : 390;
+  const height = expanded ? 500 : 68;
+  const x = Math.round(workArea.x + (workArea.width - width) / 2);
+  companionWindow.setBounds({ x, y: workArea.y + 8, width, height }, true);
 }
 
 function overlayUrl(): string {
@@ -112,15 +122,15 @@ function createCompanionWindow(): void {
   }
 
   const workArea = screen.getPrimaryDisplay().workArea;
-  const width = 360;
-  const height = 620;
+  const width = 390;
+  const height = 68;
   companionWindow = new BrowserWindow({
     width,
     height,
-    minWidth: 320,
-    minHeight: 520,
-    x: Math.max(workArea.x, workArea.x + workArea.width - width - 20),
-    y: workArea.y + 40,
+    minWidth: 360,
+    minHeight: 60,
+    x: Math.round(workArea.x + (workArea.width - width) / 2),
+    y: workArea.y + 8,
     show: false,
     frame: false,
     transparent: true,
@@ -334,6 +344,9 @@ function registerDesktopControls(): void {
 
 
   ipcMain.on('heyvex:hide-companion', () => companionWindow?.hide());
+  ipcMain.on('heyvex:companion-expanded', (_event, expanded: unknown) => {
+    if (typeof expanded === 'boolean') setCompanionExpanded(expanded);
+  });
   ipcMain.on('heyvex:show-workspace', showWindow);
   ipcMain.on('heyvex:toggle-companion', toggleCompanion);
   ipcMain.handle('heyvex:version', () => app.getVersion());
