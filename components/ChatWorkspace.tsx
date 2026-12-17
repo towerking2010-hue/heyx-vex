@@ -217,6 +217,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
                 if (result.approved) {
                   try {
                     const updatedScreen = await window.heyvex.captureScreen();
+                    setMessages(current => [...current, { role: 'assistant', content: 'Screen refreshed after the approved action.', id: crypto.randomUUID(), imageDataUrl: updatedScreen.dataUrl, screenInfo: { imageWidth: updatedScreen.imageWidth, imageHeight: updatedScreen.imageHeight, displayWidth: updatedScreen.displayWidth, displayHeight: updatedScreen.displayHeight } }]);
                     apiMessages.push({
                       role: 'user',
                       content: [
