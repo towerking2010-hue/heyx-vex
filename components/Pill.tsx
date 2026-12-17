@@ -126,7 +126,7 @@ const Pill: React.FC = () => {
             <button type="submit" disabled={!draft.trim() || busy} aria-label="Send to Vex">↑</button>
           </form>
           <div className="vex-pill-shortcuts">
-            <button type="button" onClick={() => { void window.heyvex.captureScreen().then(() => window.heyvex.showWorkspace()).catch(() => window.heyvex.showWorkspace()); }}>◎ Capture screen</button>
+            <button type="button" onClick={() => window.heyvex.showWorkspace()}>◎ Screen tools</button>
             <button type="button" onClick={() => window.heyvex.showWorkspace()}>Open workspace ↗</button>
             <span>{available} provider key{available === 1 ? '' : 's'} ready</span>
           </div>
