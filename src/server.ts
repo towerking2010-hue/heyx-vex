@@ -113,8 +113,8 @@ app.post('/api/keys', (req, res) => {
   res.status(201).json({ id, provider, configured: true });
 });
 app.put('/api/keys/:id', (req, res) => {
-  const updates: Record<string, unknown> = {};
-  if (typeof req.body?.enabled === 'boolean') updates.enabled = req.body.enabled;
+  const updates: Partial<Config['apiKeys'][number]> = {};
+  if (typeof req.body?.enabled === 'boolean') { updates.enabled = req.body.enabled; if (req.body.enabled) updates.health = 'healthy'; }
   if (Number.isInteger(req.body?.priority) && req.body.priority > 0) updates.priority = req.body.priority;
   if (typeof req.body?.key === 'string' && req.body.key.trim()) updates.key = req.body.key.trim();
   if (Object.keys(updates).length === 0 || !configManager.updateKey(req.params.id, updates)) {
