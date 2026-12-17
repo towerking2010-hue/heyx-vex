@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut, screen } from 'electron';
+import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut, screen, desktopCapturer } from 'electron';
 import path from 'path';
 import { fork, ChildProcess } from 'child_process';
 import net from 'net';
@@ -164,6 +164,18 @@ function registerDesktopControls(): void {
   ipcMain.on('heyvex:show-workspace', showWindow);
   ipcMain.on('heyvex:toggle-companion', toggleCompanion);
   ipcMain.handle('heyvex:version', () => app.getVersion());
+  ipcMain.handle('heyvex:capture-screen', async () => {
+    const primaryDisplay = screen.getPrimaryDisplay();
+    const sources = await desktopCapturer.getSources({
+      types: ['screen'],
+      thumbnailSize: { width: 1600, height: 900 }
+    });
+    const source = sources.find(item => item.display_id === String(primaryDisplay.id)) || sources[0];
+    if (!source || source.thumbnail.isEmpty()) {
+      throw new Error('HeyVex could not capture the selected display. Check your operating-system screen recording permissions.');
+    }
+    return { dataUrl: source.thumbnail.toDataURL(), displayName: source.name };
+  });
 
   const registered = globalShortcut.register('Alt+Shift+V', toggleCompanion);
   if (!registered) console.warn('Unable to register Alt+Shift+V; another application may already use it.');
