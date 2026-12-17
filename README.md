@@ -11,6 +11,7 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 - Expanded pill panel with provider readiness, workspace launch, and recent conversation shortcuts.
 - React + Vite dashboard and local Express gateway.
 - OpenAI, Anthropic, and Google provider adapters with user-supplied API keys.
+- OpenAI-compatible endpoint support for services such as OpenRouter, Groq, Together, and local OpenAI-compatible gateways; arbitrary bearer-token formats are accepted.
 - Key priority, usage counters, quota-aware selection, and basic failover.
 - Local conversation history with new-chat, open, and delete controls.
 - Basic dictation using the system/browser speech service where supported.
@@ -20,6 +21,7 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 - Windows computer actions: move, click, scroll, type, supported keys, bounded drag, and allowlisted modifier shortcuts.
 - Persistent local text-agent task queue with start, pause, resume, cancel, completion, error state, and restart recovery.
 - Editable user memory entries that are included as context in new text-agent tasks.
+- MCP Streamable HTTP connector registry with encrypted credential storage on Windows, endpoint validation, tool discovery, and explicit user-initiated tool calls.
 - Recurring routines with bounded intervals; due routines enqueue and run text-agent tasks, with a two-task concurrency limit.
 - Original Vex-chan SVG character with pink-lavender hair, violet eyes, cat ears, techwear styling, idle motion, and a matching face avatar in the top-centre pill.
 - OpenAI tool-calling loop for computer actions, with a native approval dialog for each action.
@@ -37,7 +39,7 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 - Voice input depends on the installed speech-recognition service and may not be available in every Electron/runtime configuration.
 - On Windows, conversation and workspace JSON files are encrypted at rest through DPAPI-protected AES-256-GCM. Non-Windows development currently stores these files as plaintext JSON. Screenshots are not saved in conversation history.
 - Non-Windows configuration currently falls back to local JSON storage rather than OS-backed encryption.
-- Background agents currently perform single-turn text tasks through a configured provider; they cannot yet call desktop/browser tools, split work into subagents, or autonomously recover a failed provider request. Saved memory is user-authored and editable, not automatically inferred. Routines enqueue text tasks on a local 30-second scheduler; they do not run while HeyVex is closed. Browser automation, MCP/connected services, and step-by-step visual walkthroughs remain unimplemented. Annotations are screenshot-relative and lack scroll anchoring and multi-monitor support.
+- Background agents currently perform single-turn text tasks through a configured provider; they cannot yet call desktop/browser tools, split work into subagents, or autonomously recover a failed provider request. Saved memory is user-authored and editable, not automatically inferred. Routines enqueue text tasks on a local 30-second scheduler; they do not run while HeyVex is closed. MCP connectors can be managed and their tools invoked explicitly from the Connectors workspace, but those tools are not yet exposed to the chat agent as automatic tool calls. Annotations are screenshot-relative and lack scroll anchoring and multi-monitor support.
 - The new top-centre pill is the primary companion surface, but it is an original HeyVex implementation rather than a pixel-perfect HeyClicky recreation; the old companion component remains as legacy code.
 
 ## Download the Windows desktop app
@@ -88,7 +90,7 @@ The gateway binds to 127.0.0.1 by default and listens on port 8080. Provider rou
 - /anthropic/*
 - /google/*
 
-Dashboard endpoints include /api/health, /api/status, /api/config, /api/keys, /api/conversations, and /api/conversations/:id.
+Dashboard endpoints include /api/health, /api/status, /api/config, /api/keys, /api/conversations, /api/conversations/:id, and /api/connectors. MCP connector endpoints support registration, tool discovery, and user-initiated tool calls.
 
 The gateway is intended for local use. Do not expose port 8080 to a network or the public internet. A local authentication/token layer and stricter request policy are required before supporting remote access.
 
@@ -98,7 +100,7 @@ On first launch, HeyVex stores writable configuration under Electron's per-user 
 
 When running the server directly, it uses data/config.json in the project directory. Never commit real API keys. Use data/config.example.json as a reference only.
 
-The conversation-history file is local but currently plaintext. Do not share the app's user-data directory or its contents.
+On Windows, conversation history, workspace data, and connector credentials are encrypted at rest using the DPAPI-protected local data vault. On non-Windows development platforms, these files use plaintext JSON. Do not share the app's user-data directory or its contents.
 
 ## Agent workspace
 
@@ -145,3 +147,12 @@ A feature is only considered complete when its implementation exists, its build 
 ## License
 
 MIT
+
+
+## AI provider compatibility
+
+HeyVex has no mandatory paid AI subscription. Add a key for a supported native provider, or configure the OpenAI-compatible adapter with the provider's HTTPS API base URL and key. The adapter uses the Chat Completions API and Bearer authentication, so it can work with many compatible hosted providers and local gateways. You must select a model name supported by that endpoint in the chat model selector. Compatibility is protocol-based, not universal: providers with proprietary request formats, special authentication, or incompatible streaming/tool schemas need a dedicated adapter. API providers may charge for usage even though HeyVex itself is free; local models can avoid hosted inference charges.
+
+## MCP connectors
+
+Open **Connectors** in the workspace to register an MCP Streamable HTTP server, optionally with a Bearer token, discover its tools, and run a tool explicitly. Only add services you trust. Connector tools may read, modify, or delete information in the connected service. HeyVex does not execute downloaded plugin code: this first connector layer speaks the MCP HTTP protocol and keeps tool execution behind a user click. Connector credentials are included in the Windows-encrypted workspace vault. The chat agent does not yet autonomously select or call these connector tools.
