@@ -2,7 +2,7 @@
 
 HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intended direction combines a persistent desktop character and computer-use assistant with a local service that connects to multiple AI providers.
 
-**Current repository status:** active implementation / work in progress. The desktop shell, separate floating companion, local provider gateway, chat workspace, basic dictation, system speech playback, and explicit single-screen snapshots are implemented and CI-verified. Continuous live screen perception, computer-use actions, persistent agent sessions, long-term memory, scheduled routines, and service integrations are not yet complete. Do not treat the current app as a finished HeyClicky or Skydive replacement.
+**Current repository status:** active implementation / work in progress. The desktop shell, separate floating companion, local provider gateway, multi-provider chat, basic dictation, system speech playback, and explicit single-screen snapshots are implemented and CI-verified. An initial Windows-only OpenAI tool-calling loop can move/click/scroll/type/press, with a native approval dialog for every action and an emergency stop shortcut. Continuous live screen perception, multi-monitor awareness, persistent agent sessions, long-term memory, scheduled routines, and service integrations are not yet complete. The native Windows input path still needs hands-on runtime verification on Windows. Do not treat the current app as a finished HeyClicky or Skydive replacement.
 
 ## Current foundation
 
@@ -11,7 +11,7 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 - Local Express gateway for OpenAI, Anthropic, and Google-compatible routes.
 - API-key storage, priority selection, usage counters, and basic failover scaffolding.
 - Optional Frellmapi fallback integration.
-- Separate always-on-top Vex companion window with a global summon/hide shortcut\n- Text chat through user-provided OpenAI, Anthropic, or Google API keys\n- Browser/system speech dictation where supported, plus system text-to-speech playback\n- User-triggered primary-display snapshots sent to the selected multimodal provider\n- Vex character component used by the floating companion.
+- Separate always-on-top Vex companion window with a global summon/hide shortcut\n- Text chat through user-provided OpenAI, Anthropic, or Google API keys\n- Browser/system speech dictation where supported, plus system text-to-speech playback\n- User-triggered primary-display snapshots sent to the selected multimodal provider\n- Initial Windows computer actions (move, click, scroll, type, limited key presses), currently through OpenAI tool calling\n- Native per-action confirmation, session-level opt-in, and Alt + Shift + Escape emergency stop\n- Vex character component used by the floating companion.
 
 ## Requirements
 
