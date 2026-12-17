@@ -9,6 +9,7 @@ declare global {
       setCompanionExpanded: (expanded: boolean) => void;
       showWorkspace: () => void;
       toggleCompanion: () => void;
+      setCompanionShortcut: (shortcut: string) => void;
       captureScreen: () => Promise<{ dataUrl: string; displayName: string; imageWidth: number; imageHeight: number; displayWidth: number; displayHeight: number }>;
       enableComputerControl: () => Promise<{ enabled: boolean }>;
       disableComputerControl: () => Promise<{ enabled: boolean }>;
