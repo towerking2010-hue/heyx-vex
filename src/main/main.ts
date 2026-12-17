@@ -420,6 +420,7 @@ function registerDesktopControls(): void {
     if (!computerControlEnabled) return { approved: false, reason: 'Computer control was stopped before the action could run.' };
 
     await executeWindowsAction(desktopAction);
+    clearAnnotations();
     return { approved: true, action: desktopAction };
   });
 
