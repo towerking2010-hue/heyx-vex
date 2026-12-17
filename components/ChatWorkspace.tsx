@@ -206,14 +206,24 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           if (toolCalls.length) {
             apiMessages.push(assistantMessage);
             const toolCall = toolCalls[0];
-            if (actionsTaken >= 4) {
-              apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Action limit reached. Stop using computer tools and explain the current state.' });
-              answer = 'I paused after four computer actions. Please review the screen and tell me what you would like to do next.';
-              break;
-            }
-            if (toolCall.function?.name !== 'computer_action') {
-              apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Unsupported tool.' });
-            } else {
+            const toolName = toolCall.function?.name;
+            if (toolName === 'annotate_screen') {
+              try {
+                const args = JSON.parse(toolCall.function.arguments);
+                const result = await window.heyvex.showAnnotations(args.annotations);
+                apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: result.shown ? 'Displayed ' + result.count + ' desktop annotations.' : 'No annotations were displayed.' });
+              } catch (annotationError) {
+                apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Could not display annotations: ' + (annotationError instanceof Error ? annotationError.message : 'unknown error') });
+              }
+            } else if (toolName === 'clear_annotations') {
+              window.heyvex.clearAnnotations();
+              apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Cleared the desktop annotation overlay.' });
+            } else if (toolName === 'computer_action') {
+              if (actionsTaken >= 4) {
+                apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Action limit reached. Stop using computer tools and explain the current state.' });
+                answer = 'I paused after four computer actions. Please review the screen and tell me what you would like to do next.';
+                break;
+              }
               try {
                 const action = JSON.parse(toolCall.function.arguments);
                 const result = await window.heyvex.runComputerAction(action);
@@ -238,6 +248,8 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
                 apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'The action failed: ' + (actionError instanceof Error ? actionError.message : 'unknown error') });
                 actionsTaken += 1;
               }
+            } else {
+              apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Unsupported tool.' });
             }
             for (const extraCall of toolCalls.slice(1)) {
               apiMessages.push({ role: 'tool', tool_call_id: extraCall.id, content: 'Not executed. Re-evaluate after the latest screen update and request one action at a time.' });
