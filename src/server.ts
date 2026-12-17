@@ -241,8 +241,10 @@ app.delete('/api/workspace/routines/:id', (req, res) => {
 
 setInterval(() => {
   try {
-    for (const { task } of workspaceStore.claimDueRoutines()) {
-      if (activeAgentTasks.size >= 2) break;
+    workspaceStore.claimDueRoutines();
+    const capacity = Math.max(0, 2 - activeAgentTasks.size);
+    const queuedRoutineTasks = workspaceStore.listTasks().filter(task => task.agent === 'Vex · Routine' && task.status === 'queued').slice(0, capacity);
+    for (const task of queuedRoutineTasks) {
       workspaceStore.updateTask(task.id, 'start');
       void executeAgentTask(task.id);
     }
@@ -250,7 +252,6 @@ setInterval(() => {
     console.error('HeyVex routine scheduler error:', error);
   }
 }, 30000);
-
 app.get('/api/keys', (_req, res) => {
   res.json(configManager.getConfig().apiKeys.map(({ key, ...safe }) => ({ ...safe, configured: Boolean(key) })));
 });
