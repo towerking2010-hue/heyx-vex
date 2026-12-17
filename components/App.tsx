@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import KeyManagerComponent from './KeyManager';
 import SettingsComponent from './Settings';
 import Companion from './Companion';
+import Pill from './Pill';
 import Overlay from './Overlay';
 import ChatWorkspace from './ChatWorkspace';
 import './App.css';
@@ -41,6 +42,7 @@ const App: React.FC = () => {
   const surface = new URLSearchParams(window.location.search).get('surface');
   if (surface === 'overlay') return <Overlay />;
   if (surface === 'companion') return <Companion />;
+  if (surface === 'pill') return <Pill />;
 
   return (
     <div className="app">
