@@ -27,10 +27,8 @@ export class OpenAIProvider {
 
     try {
       const headers: Record<string, string> = {
-        ...apiKey.key.startsWith('sk-')
-          ? { 'Authorization': `Bearer ${apiKey.key}` }
-          : {},
         ...request.headers,
+        ...(apiKey.key.startsWith('sk-') ? { Authorization: `Bearer ${apiKey.key}` } : {}),
       };
 
       const response = await this.client({
@@ -43,7 +41,7 @@ export class OpenAIProvider {
 
       return {
         status: response.status,
-        headers: response.headers,
+        headers: Object.fromEntries(Object.entries(response.headers).map(([name, value]) => [name, String(value)])),
         data: response.data,
         usedKey: apiKey.id,
         fallbackUsed: false,
