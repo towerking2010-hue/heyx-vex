@@ -168,7 +168,7 @@ function configurePermissions(): void {
     } catch {
       trustedLocalOrigin = false;
     }
-    const isMicrophoneRequest = permission === 'media' && Boolean(details.mediaTypes?.includes('audio'));
+    const isMicrophoneRequest = permission === 'media' && 'mediaTypes' in details && Boolean(details.mediaTypes?.includes('audio'));
     callback(trustedLocalOrigin && isMicrophoneRequest);
   });
 }
