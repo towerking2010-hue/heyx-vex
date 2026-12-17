@@ -36,8 +36,8 @@ export class FrellmapiProvider {
         method: request.method,
         url: request.endpoint,
         headers: {
-          'x-api-key': this.frellmapiConfig.apiKey,
           ...request.headers,
+          'x-api-key': this.frellmapiConfig.apiKey,
         },
         data: request.body,
         params: request.params,
@@ -45,7 +45,7 @@ export class FrellmapiProvider {
 
       return {
         status: response.status,
-        headers: response.headers,
+        headers: Object.fromEntries(Object.entries(response.headers).map(([name, value]) => [name, String(value)])),
         data: response.data,
         usedKey: 'frellmapi',
         fallbackUsed: false,
