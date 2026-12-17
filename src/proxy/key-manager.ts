@@ -6,7 +6,19 @@ export class KeyManager {
 
   constructor(keys: ApiKey[]) {
     this.keys = keys;
-    keys.forEach(key => this.currentIndex.set(key.provider, 0));
+    this.resetIndexes();
+  }
+
+  replaceKeys(keys: ApiKey[]): void {
+    this.keys = keys;
+    this.resetIndexes();
+  }
+
+  private resetIndexes(): void {
+    this.currentIndex.clear();
+    this.keys.forEach(key => {
+      if (!this.currentIndex.has(key.provider)) this.currentIndex.set(key.provider, 0);
+    });
   }
 
   getNextKey(provider: string): ApiKey | null {
@@ -15,7 +27,7 @@ export class KeyManager {
       .sort((a, b) => a.priority - b.priority);
     if (!available.length) return null;
     const index = (this.currentIndex.get(provider) ?? 0) % available.length;
-    this.currentIndex.set(provider, index + 1);
+    this.currentIndex.set(provider, (index + 1) % available.length);
     return available[index];
   }
 
@@ -23,13 +35,6 @@ export class KeyManager {
     return this.keys
       .filter(key => key.provider === provider && key.enabled && key.health !== 'exhausted' && Boolean(key.key) && key.id !== excludeKey)
       .sort((a, b) => a.priority - b.priority)[0] || null;
-  }
-
-  incrementUsage(keyId: string, count = 1): void {
-    const key = this.keys.find(item => item.id === keyId);
-    if (!key) return;
-    key.used = (key.used || 0) + count;
-    key.lastUsed = new Date().toISOString();
   }
 
   markExhausted(keyId: string): void {
@@ -40,10 +45,6 @@ export class KeyManager {
   markHealthy(keyId: string): void {
     const key = this.keys.find(item => item.id === keyId);
     if (key) key.health = 'healthy';
-  }
-
-  hasAvailableKey(provider: string): boolean {
-    return this.keys.some(key => key.provider === provider && key.enabled && key.health !== 'exhausted' && Boolean(key.key));
   }
 
   getKeys(provider: string): ApiKey[] {
@@ -68,9 +69,6 @@ export class KeyManager {
   }
 
   reset(): void {
-    this.keys.forEach(key => {
-      key.used = 0;
-      key.health = 'healthy';
-    });
+    this.keys.forEach(key => { key.used = 0; key.health = 'healthy'; });
   }
 }
