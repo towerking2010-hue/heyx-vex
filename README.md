@@ -2,7 +2,7 @@
 
 HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intended direction combines a persistent desktop character and computer-use assistant with a local service that connects to multiple AI providers.
 
-**Current repository status:** active implementation / work in progress. The desktop shell, separate floating companion, local provider gateway, multi-provider chat, basic dictation, system speech playback, and explicit single-screen snapshots are implemented and CI-verified. An initial Windows-only OpenAI tool-calling loop can move/click/scroll/type/press, with a native approval dialog for every action and an emergency stop shortcut. Continuous live screen perception, multi-monitor awareness, persistent agent sessions, long-term memory, scheduled routines, and service integrations are not yet complete. The native Windows input path still needs hands-on runtime verification on Windows. Do not treat the current app as a finished HeyClicky or Skydive replacement.
+**Current repository status:** active implementation / work in progress. The desktop shell, separate floating companion, local provider gateway, multi-provider chat, persistent local conversation history, basic dictation, system speech playback, and explicit single-screen snapshots are implemented and CI-verified. An initial Windows-only OpenAI tool-calling loop can move/click/scroll/type/press, with a native approval dialog for every action, refreshed screenshots after approved actions, and an emergency stop shortcut. Continuous live screen perception, multi-monitor awareness, persistent agent sessions, long-term memory, scheduled routines, and service integrations are not yet complete. The native Windows input path still needs hands-on runtime verification on Windows. Do not treat the current app as a finished HeyClicky or Skydive replacement.
 
 ## Current foundation
 
@@ -11,13 +11,22 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 - Local Express gateway for OpenAI, Anthropic, and Google-compatible routes.
 - API-key storage, priority selection, usage counters, and basic failover scaffolding.
 - Optional Frellmapi fallback integration.
-- Separate always-on-top Vex companion window with a global summon/hide shortcut\n- Text chat through user-provided OpenAI, Anthropic, or Google API keys\n- Browser/system speech dictation where supported, plus system text-to-speech playback\n- User-triggered primary-display snapshots sent to the selected multimodal provider\n- Initial Windows computer actions (move, click, scroll, type, limited key presses), currently through OpenAI tool calling\n- Native per-action confirmation, session-level opt-in, and Alt + Shift + Escape emergency stop\n- Vex character component used by the floating companion.
+- Separate always-on-top Vex companion window with a global summon/hide shortcut\n- Text chat through user-provided OpenAI, Anthropic, or Google API keys\n- Locally persisted conversation history with open, delete, and new-chat controls\n- Browser/system speech dictation where supported, plus system text-to-speech playback\n- User-triggered primary-display snapshots sent to the selected multimodal provider\n- Initial Windows computer actions (move, click, scroll, type, limited key presses), currently through OpenAI tool calling\n- Native per-action confirmation, session-level opt-in, refreshed screen feedback after approved actions, and Alt + Shift + Escape emergency stop\n- Vex character component used by the floating companion.
 
 ## Requirements
 
 - Node.js 20 or newer
 - npm 10 or newer
 - Windows 10/11 for the primary desktop target
+
+## Security and current limitations
+
+- The local gateway binds to loopback and does not return API-key values through its status endpoints.
+- API keys and text conversation history are currently stored in local JSON files under the app's user-data directory. OS credential-vault encryption is not implemented yet; do not share that directory or its contents.
+- Screen snapshots are captured only after an explicit user request or after an individually approved computer action. They are sent to the selected AI provider and are not stored in conversation history.
+- Computer control is Windows-only, disabled by default, and limited to OpenAI-compatible tool calling at this stage. Every action requires a native confirmation dialog. `Alt + Shift + Escape` is the emergency stop.
+- Windows input injection uses the operating system's input APIs and can be blocked when the target application runs at a higher integrity level. See [Microsoft SendInput documentation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput).
+- These capabilities have passed CI compilation and automated tests, but the packaged desktop experience still requires hands-on testing on Windows.
 
 ## Development
 
