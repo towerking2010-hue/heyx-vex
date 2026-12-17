@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './Pill.css';
+import AnimeCharacter from './AnimeCharacter';
 
 interface Health {
   status: 'ok' | 'offline';
-  keys?: Array<{ id: string; provider: string; enabled: boolean; configured: boolean; health: string }>;
+  keys?: Array<{ id: string; provider: string; enabled: boolean; configured: boolean; health: string; quotaRemaining: number; priority: number }>;
 }
 
 interface RecentConversation {
@@ -127,6 +128,10 @@ const Pill: React.FC = () => {
               <button type="button" onClick={() => resize(false)} title="Collapse Vex" aria-label="Collapse Vex">⌃</button>
             </div>
           </header>
+          <div className="vex-pill-greeting">
+            <AnimeCharacter enabled={true} characterName="Vex-chan" keys={keys} compact />
+            <div><strong>I'm here.</strong><span>What are we tackling today?</span></div>
+          </div>
           <form className="vex-pill-compose" onSubmit={submit}>
             <input
               ref={inputRef}
