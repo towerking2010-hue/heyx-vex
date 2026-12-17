@@ -31,6 +31,12 @@ const App: React.FC = () => {
     return () => window.clearInterval(interval);
   }, [fetchHealth]);
 
+  useEffect(() => {
+    const removePromptListener = window.heyvex.onQuickPrompt(() => setActiveTab('chat'));
+    const removeConversationListener = window.heyvex.onOpenConversation(() => setActiveTab('chat'));
+    return () => { removePromptListener(); removeConversationListener(); };
+  }, []);
+
   if (new URLSearchParams(window.location.search).get('surface') === 'companion') return <Companion />;
 
   return (
