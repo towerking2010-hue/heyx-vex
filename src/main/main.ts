@@ -177,7 +177,7 @@ function configurePermissions(): void {
 }
 
 function sendWorkspaceEvent(channel: string, value: string): void {
-  showWorkspace();
+  showWindow();
   const target = mainWindow;
   if (!target) return;
   const dispatch = () => target.webContents.send(channel, value);
