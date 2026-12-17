@@ -17,6 +17,7 @@ const DEFAULT_CONFIG: Config = {
   },
   frellmapi: { enabled: false, apiKey: '', providers: [] },
   port: 8080,
+  shortcut: 'Alt+Shift+V',
   anime: { enabled: true, characterName: 'Vex-chan' },
   failover: { autoRotate: true, retryAttempts: 3, fallbackDelayMs: 150 }
 };
@@ -181,7 +182,7 @@ export class ConfigManager {
     return this.config.apiKeys.find(key => key.id === id);
   }
 
-  updateSettings(updates: Partial<Pick<Config, 'anime' | 'frellmapi' | 'failover' | 'port' | 'providers'>>): void {
+  updateSettings(updates: Partial<Pick<Config, 'anime' | 'frellmapi' | 'failover' | 'port' | 'providers' | 'shortcut'>>): void {
     this.config = {
       ...this.config,
       ...updates,
