@@ -120,7 +120,12 @@ export class ConfigManager {
       if (!fs.existsSync(this.configPath)) return structuredClone(DEFAULT_CONFIG);
       const raw = JSON.parse(fs.readFileSync(this.configPath, 'utf8')) as Record<string, any>;
       let loaded: Partial<Config>;
-      if (raw.__heyvexEncrypted === ENCRYPTED_FORMAT) {
+      if (raw.__heyvexEncrypted) {
+        if (raw.__heyvexEncrypted !== ENCRYPTED_FORMAT) {
+          const failure = new Error('Unsupported HeyVex encrypted configuration format.');
+          (failure as Error & { code?: string }).code = 'HEYVEX_CONFIG_DECRYPTION_FAILED';
+          throw failure;
+        }
         loaded = JSON.parse(this.decryptConfig(raw)) as Partial<Config>;
       } else {
         loaded = raw as Partial<Config>;
