@@ -3,7 +3,7 @@ import type { Config } from '../src/types';
 
 interface SettingsProps {
   onClose: () => void;
-  config: { anime?: Partial<Config['anime']>; frellmapi?: { enabled?: boolean; configured?: boolean }; providers?: { openai?: { baseUrl?: string } } } | null;
+  config: { anime?: Partial<Config['anime']>; frellmapi?: { enabled?: boolean; configured?: boolean }; providers?: { openai?: { baseUrl?: string } }; shortcut?: string } | null;
   onSave: () => void;
 }
 
@@ -15,6 +15,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, config, onSave }) => {
   const [provider, setProvider] = useState<'openai' | 'anthropic' | 'google'>('openai');
   const [compatibleBaseUrl, setCompatibleBaseUrl] = useState('https://api.openai.com/v1');
   const [apiKey, setApiKey] = useState('');
+  const [shortcut, setShortcut] = useState('Alt+Shift+V');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -23,6 +24,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, config, onSave }) => {
     setCharacterName(config?.anime?.characterName ?? 'Vex-chan');
     setFrellmapiEnabled(config?.frellmapi?.enabled ?? false);
     setCompatibleBaseUrl(config?.providers?.openai?.baseUrl || 'https://api.openai.com/v1');
+    setShortcut(config?.shortcut || 'Alt+Shift+V');
   }, [config]);
 
   const handleSave = async () => {
@@ -35,10 +37,12 @@ const Settings: React.FC<SettingsProps> = ({ onClose, config, onSave }) => {
         body: JSON.stringify({
           anime: { enabled: animeEnabled, characterName },
           frellmapi: { enabled: frellmapiEnabled, apiKey: frellmapiApiKey || undefined },
-          providers: { openai: { baseUrl: compatibleBaseUrl.trim() } }
+          providers: { openai: { baseUrl: compatibleBaseUrl.trim() } },
+          shortcut
         })
       });
       if (!response.ok) throw new Error((await response.json()).error || 'Could not save settings');
+      window.heyvex.setCompanionShortcut(shortcut);
       await onSave();
       setMessage('Settings saved.');
     } catch (error) {
@@ -83,6 +87,22 @@ const Settings: React.FC<SettingsProps> = ({ onClose, config, onSave }) => {
           <div className="setting-control">
             <label htmlFor="character-name">Character name</label>
             <input id="character-name" type="text" value={characterName} maxLength={32} onChange={event => setCharacterName(event.target.value)} />
+          </div>
+        </div>
+
+        <div className="settings-section">
+          <h3>Floating pill</h3>
+          <div className="setting-control">
+            <label htmlFor="companion-shortcut">Summon / hide shortcut</label>
+            <select id="companion-shortcut" value={shortcut} onChange={event => setShortcut(event.target.value)}>
+              <option value="Alt+Shift+V">Alt + Shift + V (default)</option>
+              <option value="Alt+Shift+Space">Alt + Shift + Space</option>
+              <option value="Ctrl+Alt+V">Ctrl + Alt + V</option>
+              <option value="Ctrl+Shift+Space">Ctrl + Shift + Space</option>
+              <option value="F8">F8</option>
+              <option value="F9">F9</option>
+            </select>
+            <small>Changes apply immediately after saving. If another app already owns the shortcut, HeyVex keeps the previous shortcut.</small>
           </div>
         </div>
 
