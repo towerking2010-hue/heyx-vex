@@ -2,10 +2,12 @@ import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut, s
 import path from 'path';
 import { fork, ChildProcess } from 'child_process';
 import net from 'net';
+import type { DesktopAnnotation, OverlayAnnotation, OverlayPayload } from '../types/annotations';
 import { executeWindowsAction, validateComputerAction, ComputerAction } from '../automation/windows-input';
 
 let mainWindow: BrowserWindow | null = null;
 let companionWindow: BrowserWindow | null = null;
+let overlayWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let serverProcess: ChildProcess | null = null;
 let isQuitting = false;
@@ -32,6 +34,10 @@ function workspaceUrl(): string {
 
 function companionUrl(): string {
   return `${workspaceUrl()}?surface=companion`;
+}
+
+function overlayUrl(): string {
+  return `${workspaceUrl()}?surface=overlay`;
 }
 
 function startServer(): void {
@@ -132,6 +138,94 @@ function createCompanionWindow(): void {
     if (!isQuitting) { event.preventDefault(); companionWindow?.hide(); }
   });
   companionWindow.on('closed', () => { companionWindow = null; });
+}
+
+function createOverlayWindow(): void {
+  if (overlayWindow && !overlayWindow.isDestroyed()) return;
+  const bounds = screen.getPrimaryDisplay().bounds;
+  overlayWindow = new BrowserWindow({
+    x: bounds.x,
+    y: bounds.y,
+    width: bounds.width,
+    height: bounds.height,
+    show: false,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    focusable: false,
+    resizable: false,
+    movable: false,
+    webPreferences: secureWebPreferences()
+  });
+  overlayWindow.setAlwaysOnTop(true, 'screen-saver');
+  overlayWindow.setIgnoreMouseEvents(true, { forward: true });
+  overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  void overlayWindow.loadURL(overlayUrl());
+  overlayWindow.on('closed', () => { overlayWindow = null; });
+}
+
+function dispatchOverlayPayload(payload: OverlayPayload): void {
+  const target = overlayWindow;
+  if (!target || target.isDestroyed()) return;
+  const dispatch = () => {
+    if (!target.isDestroyed()) {
+      target.webContents.send('heyvex:annotations', payload);
+      target.showInactive();
+    }
+  };
+  if (target.webContents.isLoading()) target.webContents.once('did-finish-load', dispatch);
+  else dispatch();
+}
+
+function clearAnnotations(): void {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return;
+  const display = screen.getPrimaryDisplay();
+  overlayWindow.webContents.send('heyvex:annotations', { width: display.bounds.width, height: display.bounds.height, annotations: [] } satisfies OverlayPayload);
+  overlayWindow.hide();
+}
+
+function normalizeAnnotations(raw: unknown, capture: NonNullable<typeof lastScreenCapture>): OverlayAnnotation[] {
+  if (!Array.isArray(raw) || raw.length > 10) throw new Error('Vex can display up to 10 annotations at a time.');
+  const display = screen.getPrimaryDisplay();
+  const colors = new Set(['purple', 'blue', 'green', 'amber', 'red', 'white']);
+  const normalized: OverlayAnnotation[] = [];
+  for (const item of raw as DesktopAnnotation[]) {
+    if (!item || !['circle', 'rect', 'arrow', 'text'].includes(item.kind)) throw new Error('Vex requested an unsupported annotation shape.');
+    if (!Number.isFinite(item.x) || !Number.isFinite(item.y) || item.x < 0 || item.y < 0 || item.x > capture.width || item.y > capture.height) {
+      throw new Error('Annotation coordinates must fall inside the latest screen snapshot.');
+    }
+    const width = item.width === undefined ? undefined : Number(item.width);
+    const height = item.height === undefined ? undefined : Number(item.height);
+    const radius = item.radius === undefined ? undefined : Number(item.radius);
+    if ((item.kind === 'rect' || item.kind === 'arrow') && (!Number.isFinite(width) || !Number.isFinite(height) || !width || !height)) {
+      throw new Error('Rectangle and arrow annotations require non-zero width and height.');
+    }
+    if (item.kind === 'rect' && (width! < 0 || height! < 0 || item.x + width! > capture.width || item.y + height! > capture.height)) {
+      throw new Error('Rectangle annotations must remain inside the screen snapshot.');
+    }
+    if (item.kind === 'circle' && radius !== undefined && (!Number.isFinite(radius) || radius < 5 || radius > 400)) {
+      throw new Error('Circle radius must be between 5 and 400 screenshot pixels.');
+    }
+    if (item.kind === 'text' && (typeof item.label !== 'string' || !item.label.trim() || item.label.length > 80)) {
+      throw new Error('Text annotations need a label of 1 to 80 characters.');
+    }
+    const scaleX = display.bounds.width / capture.width;
+    const scaleY = display.bounds.height / capture.height;
+    normalized.push({
+      kind: item.kind,
+      x: item.x * scaleX,
+      y: item.y * scaleY,
+      width: width === undefined ? undefined : width * scaleX,
+      height: height === undefined ? undefined : height * scaleY,
+      radius: radius === undefined ? undefined : radius * Math.min(scaleX, scaleY),
+      label: item.label?.slice(0, 80),
+      color: colors.has(item.color || '') ? item.color : 'purple'
+    });
+  }
+  return normalized;
 }
 
 function showCompanion(): void {
