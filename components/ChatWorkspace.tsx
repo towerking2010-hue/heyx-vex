@@ -200,23 +200,41 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           const toolCalls = assistantMessage?.tool_calls || [];
           if (toolCalls.length) {
             apiMessages.push(assistantMessage);
-            for (const toolCall of toolCalls) {
-              if (actionsTaken >= 4) {
-                apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Action limit reached. Stop using computer tools and explain the current state.' });
-                continue;
-              }
-              if (toolCall.function?.name !== 'computer_action') {
-                apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Unsupported tool.' });
-                continue;
-              }
+            const toolCall = toolCalls[0];
+            if (actionsTaken >= 4) {
+              apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Action limit reached. Stop using computer tools and explain the current state.' });
+              answer = 'I paused after four computer actions. Please review the screen and tell me what you would like to do next.';
+              break;
+            }
+            if (toolCall.function?.name !== 'computer_action') {
+              apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Unsupported tool.' });
+            } else {
               try {
                 const action = JSON.parse(toolCall.function.arguments);
                 const result = await window.heyvex.runComputerAction(action);
                 apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: result.approved ? 'The approved action was completed.' : 'The user declined this action. Do not retry it.' });
+                actionsTaken += 1;
+                if (result.approved) {
+                  try {
+                    const updatedScreen = await window.heyvex.captureScreen();
+                    apiMessages.push({
+                      role: 'user',
+                      content: [
+                        { type: 'text', text: 'This is a fresh screenshot captured after the previous approved action. Use this image for any next computer_action coordinates. Screenshot: ' + updatedScreen.imageWidth + 'x' + updatedScreen.imageHeight + '; desktop: ' + updatedScreen.displayWidth + 'x' + updatedScreen.displayHeight + '.' },
+                        { type: 'image_url', image_url: { url: updatedScreen.dataUrl, detail: 'high' } }
+                      ]
+                    });
+                  } catch {
+                    apiMessages.push({ role: 'user', content: 'The previous action completed, but HeyVex could not refresh the screen. Do not use old coordinates; ask the user to capture a fresh screenshot.' });
+                  }
+                }
               } catch (actionError) {
                 apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'The action failed: ' + (actionError instanceof Error ? actionError.message : 'unknown error') });
+                actionsTaken += 1;
               }
-              actionsTaken += 1;
+            }
+            for (const extraCall of toolCalls.slice(1)) {
+              apiMessages.push({ role: 'tool', tool_call_id: extraCall.id, content: 'Not executed. Re-evaluate after the latest screen update and request one action at a time.' });
             }
             if (actionsTaken >= 4) {
               answer = 'I paused after four computer actions. Please review the screen and tell me what you would like to do next.';
