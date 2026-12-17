@@ -22,6 +22,9 @@ const AgentWorkbench: React.FC = () => {
   const [agentName, setAgentName] = useState('Vex');
   const [memoryTitle, setMemoryTitle] = useState('');
   const [memoryContent, setMemoryContent] = useState('');
+  const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
+  const [editingMemoryTitle, setEditingMemoryTitle] = useState('');
+  const [editingMemoryContent, setEditingMemoryContent] = useState('');
   const [routineName, setRoutineName] = useState('');
   const [routineInstruction, setRoutineInstruction] = useState('');
   const [intervalMinutes, setIntervalMinutes] = useState('1440');
@@ -70,6 +73,16 @@ const AgentWorkbench: React.FC = () => {
       setMemoryTitle(''); setMemoryContent(''); await refresh(); setNotice('Memory saved on this device.');
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not save memory.'); }
     finally { setBusy(false); }
+  };
+
+  const editMemory = (memory: Memory) => { setEditingMemoryId(memory.id); setEditingMemoryTitle(memory.title); setEditingMemoryContent(memory.content); };
+  const saveEditedMemory = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!editingMemoryId) return;
+    try {
+      await api('/api/workspace/memories', { method: 'POST', body: JSON.stringify({ id: editingMemoryId, title: editingMemoryTitle, content: editingMemoryContent, category: 'Personal' }) });
+      setEditingMemoryId(null); await refresh(); setNotice('Memory updated.');
+    } catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not update memory.'); }
   };
 
   const deleteMemory = async (id: string) => {
@@ -143,7 +156,17 @@ const AgentWorkbench: React.FC = () => {
         </form>
         <div className="agent-list">
           {memories.length === 0 && <div className="agent-empty"><strong>Your memory is empty</strong><p>Only information you add here is saved by this workspace.</p></div>}
-          {memories.map(memory => <article className="agent-memory-card" key={memory.id}><div><strong>{memory.title}</strong><small>{memory.category} · Updated {new Date(memory.updatedAt).toLocaleString()}</small></div><p>{memory.content}</p><button className="quiet" onClick={() => void deleteMemory(memory.id)}>Delete memory</button></article>)}
+          {memories.map(memory => <article className="agent-memory-card" key={memory.id}>
+            {editingMemoryId === memory.id ? <form className="agent-inline-edit" onSubmit={saveEditedMemory}>
+              <label>Title<input value={editingMemoryTitle} onChange={event => setEditingMemoryTitle(event.target.value)} maxLength={100} required /></label>
+              <label>Details<textarea value={editingMemoryContent} onChange={event => setEditingMemoryContent(event.target.value)} rows={3} maxLength={4000} required /></label>
+              <div className="agent-task-actions"><button disabled={!editingMemoryTitle.trim() || !editingMemoryContent.trim()}>Save changes</button><button type="button" className="quiet" onClick={() => setEditingMemoryId(null)}>Cancel</button></div>
+            </form> : <>
+              <div><strong>{memory.title}</strong><small>{memory.category} · Updated {new Date(memory.updatedAt).toLocaleString()}</small></div>
+              <p>{memory.content}</p>
+              <div className="agent-task-actions"><button onClick={() => editMemory(memory)}>Edit</button><button className="quiet" onClick={() => void deleteMemory(memory.id)}>Delete memory</button></div>
+            </>}
+          </article>)}
         </div>
       </>}
       {section === 'routines' && <>
