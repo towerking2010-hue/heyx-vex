@@ -149,6 +149,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
         activeConversationId = created.id;
         setConversationId(created.id);
       }
+      if (!activeConversationId) throw new Error('Could not create conversation.');
       await persistConversation(activeConversationId, nextMessages);
       let endpoint = '';
       let body: any;
