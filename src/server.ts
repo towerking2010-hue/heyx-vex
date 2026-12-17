@@ -5,11 +5,13 @@ import cors from 'cors';
 import { ConfigManager } from './config/config-manager';
 import { ProxyRouter } from './proxy/router';
 import { Config, ProxyRequest } from './types';
+import { ConversationStore } from './conversations/conversation-store';
 
 const app = express();
 const configPath = process.env.HEYVEX_CONFIG_PATH ||
   path.join(process.env.HEYVEX_USER_DATA || path.join(process.cwd(), 'data'), 'config.json');
 const configManager = new ConfigManager(configPath);
+const conversationStore = new ConversationStore(path.join(path.dirname(configPath), 'conversations.json'));
 const router = new ProxyRouter(configManager.getConfig(), (id, count) => configManager.incrementUsage(id, count));
 
 app.disable('x-powered-by');
@@ -103,6 +105,41 @@ app.put('/api/config', (req, res) => {
   configManager.updateSettings(safeUpdates);
   refreshRouter();
   res.json({ message: 'Settings saved', config: publicConfig() });
+});
+
+app.get('/api/conversations', (_req, res) => {
+  res.json(conversationStore.list());
+});
+app.post('/api/conversations', (req, res) => {
+  const title = typeof req.body?.title === 'string' ? req.body.title : 'New chat';
+  res.status(201).json(conversationStore.create(title));
+});
+app.get('/api/conversations/:id', (req, res) => {
+  const conversation = conversationStore.get(req.params.id);
+  if (!conversation) {
+    res.status(404).json({ error: 'Conversation not found' });
+    return;
+  }
+  res.json(conversation);
+});
+app.put('/api/conversations/:id', (req, res) => {
+  try {
+    const conversation = conversationStore.saveMessages(req.params.id, req.body?.messages || []);
+    if (!conversation) {
+      res.status(404).json({ error: 'Conversation not found' });
+      return;
+    }
+    res.json({ id: conversation.id, updatedAt: conversation.updatedAt, messageCount: conversation.messages.length });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid conversation data' });
+  }
+});
+app.delete('/api/conversations/:id', (req, res) => {
+  if (!conversationStore.delete(req.params.id)) {
+    res.status(404).json({ error: 'Conversation not found' });
+    return;
+  }
+  res.json({ deleted: true });
 });
 
 app.get('/api/keys', (_req, res) => {
