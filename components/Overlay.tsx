@@ -10,6 +10,7 @@ export default function Overlay() {
     document.documentElement.classList.add('vex-overlay-root');
     document.body.classList.add('vex-overlay-root');
     const removeListener = window.heyvex.onAnnotations(setPayload);
+    window.heyvex.notifyOverlayReady();
     return () => { removeListener(); document.documentElement.classList.remove('vex-overlay-root'); document.body.classList.remove('vex-overlay-root'); };
   }, []);
   return (
