@@ -1,4 +1,4 @@
-import type { DesktopAnnotation } from './annotations';
+import type { DesktopAnnotation, OverlayAnnotation } from './annotations';
 
 export {};
 
@@ -14,7 +14,7 @@ declare global {
       runComputerAction: (action: unknown) => Promise<{ approved: boolean; reason?: string }>;
       showAnnotations: (annotations: DesktopAnnotation[]) => void;
       clearAnnotations: () => void;
-      onAnnotations: (callback: (annotations: DesktopAnnotation[]) => void) => () => void;
+      onAnnotations: (callback: (annotations: OverlayAnnotation[]) => void) => () => void;
       sendQuickPrompt: (prompt: string) => void;
       openConversation: (id: string) => void;
       onQuickPrompt: (callback: (prompt: string) => void) => () => void;
