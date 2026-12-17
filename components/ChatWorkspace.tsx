@@ -259,7 +259,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           <div className="chat-composer-tools">
             <button className="chat-attach-button" type="button" onClick={toggleDictation} disabled={isLoading} aria-pressed={isListening}>{isListening ? 'Stop dictation' : 'Dictate'}</button>
             <button className="chat-attach-button" type="button" onClick={() => void captureScreen()} disabled={capturing || isLoading}>{capturing ? 'Capturing…' : 'Capture screen'}</button>
-            <span>Voice uses your system speech service. Screen snapshots are only captured when requested.</span>
+            <span>Voice uses your system speech service. Screen snapshots are captured on request and sent to your selected provider.</span>
           </div>
           {isLoading
             ? <button className="chat-send-button stop" onClick={stopResponse}>Stop</button>
