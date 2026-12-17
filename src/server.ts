@@ -94,7 +94,7 @@ app.get('/api/status', (_req, res) => {
 app.get('/api/config', (_req, res) => res.json(publicConfig()));
 app.put('/api/config', (req, res) => {
   const updates = req.body || {};
-  const safeUpdates: Partial<Pick<Config, 'anime' | 'frellmapi' | 'failover'>> & { providers?: Config['providers'] } = {};
+  const safeUpdates: Partial<Pick<Config, 'anime' | 'frellmapi' | 'failover' | 'providers'>> = {};
   if (updates.providers && typeof updates.providers === 'object') {
     const current = configManager.getConfig().providers;
     const openaiBaseUrl = typeof updates.providers.openai?.baseUrl === 'string' ? updates.providers.openai.baseUrl.trim() : current.openai.baseUrl;
@@ -125,12 +125,7 @@ app.put('/api/config', (req, res) => {
       fallbackDelayMs: Math.max(0, Math.min(5000, Number(updates.failover.fallbackDelayMs) || 150))
     };
   }
-  if (safeUpdates.providers) {
-    const current = configManager.getConfig();
-    configManager.updateSettings({ ...safeUpdates, providers: undefined } as any);
-    const next = { ...current, providers: safeUpdates.providers };
-    configManager.replaceProviders(next.providers);
-  } else configManager.updateSettings(safeUpdates);
+  configManager.updateSettings(safeUpdates);
   refreshRouter();
   res.json({ message: 'Settings saved', config: publicConfig() });
 });
