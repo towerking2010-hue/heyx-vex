@@ -4,7 +4,7 @@ import './Companion.css';
 
 interface CompanionHealth {
   status: 'ok' | 'offline';
-  keys?: Array<{ id: string; provider: string; health: string; quotaRemaining: number; priority: number }>;
+  keys?: Array<{ id: string; provider: string; health: string; quotaRemaining: number; priority: number; enabled: boolean; configured: boolean }>;
   config?: { anime?: { enabled?: boolean; characterName?: string } };
 }
 
@@ -31,7 +31,7 @@ const Companion: React.FC = () => {
   }, []);
 
   const keys = health.keys || [];
-  const configuredKeys = keys.filter(key => key.health !== 'exhausted').length;
+  const configuredKeys = keys.filter(key => key.enabled && key.configured && key.health !== 'exhausted').length;
   const character = health.config?.anime;
 
   return (
