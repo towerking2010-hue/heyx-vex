@@ -12,6 +12,7 @@ const app = express();
 const configPath = process.env.HEYVEX_CONFIG_PATH ||
   path.join(process.env.HEYVEX_USER_DATA || path.join(process.cwd(), 'data'), 'config.json');
 const configManager = new ConfigManager(configPath);
+const port = Number(process.env.HEYVEX_PORT || configManager.getConfig().port || 8080);
 const localDataCodec = { encode: (value: string) => configManager.encodeLocalData(value), decode: (value: string) => configManager.decodeLocalData(value) };
 const conversationStore = new ConversationStore(path.join(path.dirname(configPath), 'conversations.json'), localDataCodec);
 const workspaceStore = new WorkspaceStore(path.join(path.dirname(configPath), 'workspace.json'), localDataCodec);
@@ -19,7 +20,15 @@ const activeAgentTasks = new Set<string>();
 const router = new ProxyRouter(configManager.getConfig(), (id, count) => configManager.incrementUsage(id, count));
 
 app.disable('x-powered-by');
-app.use(cors({ origin: process.env.HEYVEX_ALLOWED_ORIGIN || 'http://127.0.0.1:3000' }));
+const allowedOrigins = new Set([process.env.HEYVEX_ALLOWED_ORIGIN || 'http://127.0.0.1:3000', 'http://127.0.0.1:' + port, 'http://localhost:' + port]);
+app.use((req, res, next) => {
+  const host = String(req.headers.host || '').toLowerCase();
+  if (!new Set(['127.0.0.1:' + port, 'localhost:' + port]).has(host)) { res.status(403).json({ error: 'Requests must use the local HeyVex gateway address.' }); return; }
+  const origin = req.headers.origin;
+  if (typeof origin === 'string' && !allowedOrigins.has(origin)) { res.status(403).json({ error: 'This origin is not allowed to access HeyVex.' }); return; }
+  next();
+});
+app.use(cors({ origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin)) }));
 app.use(express.json({ limit: '20mb' }));
 
 function publicConfig() {
@@ -310,7 +319,6 @@ function appVersion() {
   return process.env.npm_package_version || '2.1.0';
 }
 
-const port = Number(process.env.HEYVEX_PORT || configManager.getConfig().port || 8080);
 if (require.main === module) {
   app.listen(port, '127.0.0.1', () => console.log(`HeyVex local gateway listening on 127.0.0.1:${port}`));
 }
