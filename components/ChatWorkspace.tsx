@@ -428,6 +428,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           <span>Model</span>
           <input value={model} onChange={event => setModel(event.target.value)} aria-label="Model name" />
         </label>
+        {provider === 'openai' && <button className="chat-clear-overlay" onClick={() => window.heyvex.clearAnnotations()} title="Clear screen highlights">Clear overlay</button>}
         {provider === 'openai' && <button className={`chat-computer-toggle ${computerControlEnabled ? 'enabled' : ''}`} onClick={() => void toggleComputerControl()} disabled={computerControlBusy}>{computerControlBusy ? 'Please wait…' : computerControlEnabled ? 'Stop computer control' : 'Enable computer control'}</button>}
         <span className={`chat-key-indicator ${availableKeys.length ? 'ready' : 'missing'}`}>
           {availableKeys.length ? `${availableKeys.length} key${availableKeys.length === 1 ? '' : 's'} ready` : 'No active key'}
