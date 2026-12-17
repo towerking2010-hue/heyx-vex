@@ -43,8 +43,8 @@ function setCompanionExpanded(expanded: boolean): void {
   if (!companionWindow || companionWindow.isDestroyed()) return;
   const display = screen.getDisplayMatching(companionWindow.getBounds());
   const workArea = display.workArea;
-  const width = expanded ? 430 : 390;
-  const height = expanded ? 500 : 68;
+  const width = expanded ? 360 : 252;
+  const height = expanded ? 420 : 42;
   const x = Math.round(workArea.x + (workArea.width - width) / 2);
   companionWindow.setBounds({ x, y: workArea.y + 8, width, height }, true);
 }
@@ -122,13 +122,13 @@ function createCompanionWindow(): void {
   }
 
   const workArea = screen.getPrimaryDisplay().workArea;
-  const width = 390;
-  const height = 68;
+  const width = 252;
+  const height = 42;
   companionWindow = new BrowserWindow({
     width,
     height,
-    minWidth: 360,
-    minHeight: 60,
+    minWidth: 252,
+    minHeight: 42,
     x: Math.round(workArea.x + (workArea.width - width) / 2),
     y: workArea.y + 8,
     show: false,
