@@ -14,7 +14,7 @@ const router = new ProxyRouter(configManager.getConfig(), (id, count) => configM
 
 app.disable('x-powered-by');
 app.use(cors({ origin: process.env.HEYVEX_ALLOWED_ORIGIN || 'http://127.0.0.1:3000' }));
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '20mb' }));
 
 function publicConfig() {
   const config = configManager.getConfig();
