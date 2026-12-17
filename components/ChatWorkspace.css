@@ -50,3 +50,7 @@
 
 .chat-listen-button { display: inline-flex; margin-top: 9px; border: 1px solid rgba(190,160,255,.2); border-radius: 8px; padding: 5px 9px; background: rgba(255,255,255,.035); color: #cbb9e8; font-size: 10px; cursor: pointer; }
 .chat-listen-button:hover { background: rgba(255,255,255,.08); }
+
+.chat-computer-toggle { border: 1px solid rgba(225,174,98,.35); border-radius: 9px; padding: 9px 11px; background: rgba(205,137,50,.1); color: #e8c38f; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.chat-computer-toggle.enabled { border-color: rgba(230,110,110,.45); background: rgba(190,65,65,.13); color: #ffb8b8; }
+.chat-computer-toggle:disabled { opacity: .55; cursor: wait; }
