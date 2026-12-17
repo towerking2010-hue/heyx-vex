@@ -69,6 +69,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
 
   const createNewChat = () => {
     if (isLoading) return;
+    window.heyvex.clearAnnotations();
     setConversationId(null);
     setMessages([]);
     setDraft('');
@@ -78,6 +79,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
 
   const openConversation = async (id: string) => {
     if (isLoading) return;
+    window.heyvex.clearAnnotations();
     setError('');
     try {
       const response = await fetch('/api/conversations/' + encodeURIComponent(id));
