@@ -309,7 +309,6 @@ function registerDesktopControls(): void {
   });
 
   ipcMain.handle('heyvex:show-annotations', (_event, rawAnnotations: unknown) => {
-    if (!computerControlEnabled) throw new Error('Enable computer control before asking Vex to annotate the screen.');
     const capture = lastScreenCapture;
     if (!capture || Date.now() - capture.capturedAt > 120000) throw new Error('Capture a fresh screen before asking Vex to annotate it.');
     const display = screen.getPrimaryDisplay();
