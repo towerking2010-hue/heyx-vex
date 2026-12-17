@@ -103,19 +103,60 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
         };
       }
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: controller.signal
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(extractError(data));
-
       let answer = '';
-      if (provider === 'openai') answer = data.choices?.[0]?.message?.content || '';
-      else if (provider === 'anthropic') answer = (data.content || []).filter((part: any) => part.type === 'text').map((part: any) => part.text).join('\n');
-      else answer = (data.candidates?.[0]?.content?.parts || []).map((part: any) => part.text || '').join('\n');
+      if (provider === 'openai' && computerControlEnabled) {
+        const apiMessages: any[] = [...body.messages];
+        let actionsTaken = 0;
+        for (let round = 0; round < 4; round += 1) {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...body, messages: apiMessages }),
+            signal: controller.signal
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(extractError(data));
+          const assistantMessage = data.choices?.[0]?.message;
+          const toolCalls = assistantMessage?.tool_calls || [];
+          if (toolCalls.length) {
+            apiMessages.push(assistantMessage);
+            if (actionsTaken >= 4) {
+              for (const toolCall of toolCalls) apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Action limit reached. Stop using computer tools and explain the current state.' });
+              answer = 'I paused after four computer actions. Please review the screen and tell me what you would like to do next.';
+              break;
+            }
+            for (const toolCall of toolCalls) {
+              if (toolCall.function?.name !== 'computer_action') {
+                apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Unsupported tool.' });
+                continue;
+              }
+              try {
+                const action = JSON.parse(toolCall.function.arguments);
+                const result = await window.heyvex.runComputerAction(action);
+                apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: result.approved ? 'The approved action was completed.' : 'The user declined this action. Do not retry it.' });
+              } catch (actionError) {
+                apiMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'The action failed: ' + (actionError instanceof Error ? actionError.message : 'unknown error') });
+              }
+              actionsTaken += 1;
+            }
+            continue;
+          }
+          answer = assistantMessage?.content || '';
+          break;
+        }
+      } else {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: controller.signal
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(extractError(data));
+        if (provider === 'openai') answer = data.choices?.[0]?.message?.content || '';
+        else if (provider === 'anthropic') answer = (data.content || []).filter((part: any) => part.type === 'text').map((part: any) => part.text).join('\n');
+        else answer = (data.candidates?.[0]?.content?.parts || []).map((part: any) => part.text || '').join('\n');
+      }
 
       if (!answer.trim()) throw new Error('The provider returned an empty response.');
       setMessages(current => [...current, { role: 'assistant', content: answer, id: crypto.randomUUID() }]);
