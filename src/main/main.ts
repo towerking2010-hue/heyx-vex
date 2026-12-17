@@ -181,10 +181,17 @@ function dispatchOverlayPayload(payload: OverlayPayload): void {
 }
 
 function clearAnnotations(): void {
-  if (!overlayWindow || overlayWindow.isDestroyed()) return;
+  const target = overlayWindow;
+  if (!target || target.isDestroyed()) return;
   const display = screen.getPrimaryDisplay();
-  overlayWindow.webContents.send('heyvex:annotations', { width: display.bounds.width, height: display.bounds.height, annotations: [] } satisfies OverlayPayload);
-  overlayWindow.hide();
+  const payload: OverlayPayload = { width: display.bounds.width, height: display.bounds.height, annotations: [] };
+  const clear = () => {
+    if (target.isDestroyed()) return;
+    target.webContents.send('heyvex:annotations', payload);
+    target.hide();
+  };
+  if (target.webContents.isLoading()) target.webContents.once('did-finish-load', clear);
+  else clear();
 }
 
 function normalizeAnnotations(raw: unknown, capture: NonNullable<typeof lastScreenCapture>): OverlayAnnotation[] {
