@@ -3,9 +3,9 @@ import type { KeyStatus } from '../src/types';
 import './ChatWorkspace.css';
 
 type Provider = 'openai' | 'anthropic' | 'google';
-type Message = { role: 'user' | 'assistant'; content: string; id: string; imageDataUrl?: string };
+type Message = { role: 'user' | 'assistant'; content: string; id: string; imageDataUrl?: string; screenInfo?: { imageWidth: number; imageHeight: number; displayWidth: number; displayHeight: number } };
 
-const defaultModels: Record<Provider, string> = {
+const COMPUTER_TOOL = { type: 'function', function: { name: 'computer_action', description: 'Perform one desktop action using coordinates from the most recently shared screen snapshot. Every action requires user approval.', parameters: { type: 'object', properties: { type: { type: 'string', enum: ['move', 'click', 'scroll', 'type', 'press'] }, x: { type: 'integer', description: 'Horizontal coordinate in the attached screenshot image.' }, y: { type: 'integer', description: 'Vertical coordinate in the attached screenshot image.' }, button: { type: 'string', enum: ['left', 'right', 'middle'] }, delta: { type: 'integer', description: 'Scroll amount; positive scrolls up, negative scrolls down.' }, text: { type: 'string', description: 'Text to type into the focused application, up to 1000 characters.' }, key: { type: 'string', enum: ['ENTER', 'TAB', 'ESC', 'BACKSPACE', 'SPACE', 'ARROWUP', 'ARROWDOWN', 'ARROWLEFT', 'ARROWRIGHT', 'HOME', 'END', 'PAGEUP', 'PAGEDOWN', 'DELETE'] } }, required: ['type'], additionalProperties: false } } };\n\nconst defaultModels: Record<Provider, string> = {
   openai: 'gpt-4o-mini',
   anthropic: 'claude-3-5-haiku-latest',
   google: 'gemini-2.0-flash'
@@ -28,7 +28,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [attachment, setAttachment] = useState<{ dataUrl: string; displayName: string } | null>(null);
-  const [capturing, setCapturing] = useState(false);
+  const [capturing, setCapturing] = useState(false);\n  const [computerControlEnabled, setComputerControlEnabled] = useState(false);\n  const [computerControlBusy, setComputerControlBusy] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const activeRecognition = useRef<any>(null);
@@ -42,7 +42,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, isLoading]);
 
-  useEffect(() => () => { activeRequest.current?.abort(); activeRecognition.current?.stop?.(); window.speechSynthesis?.cancel?.(); }, []);
+  useEffect(() => () => { activeRequest.current?.abort(); activeRecognition.current?.stop?.(); window.speechSynthesis?.cancel?.(); }, []);\n  useEffect(() => window.heyvex.onComputerControlStopped(() => setComputerControlEnabled(false)), []);
 
   const changeProvider = (next: Provider) => {
     setProvider(next);
@@ -58,7 +58,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
       return;
     }
 
-    const userMessage: Message = { role: 'user', content: text, id: crypto.randomUUID(), imageDataUrl: attachment?.dataUrl };
+    const userMessage: Message = { role: 'user', content: text, id: crypto.randomUUID(), imageDataUrl: attachment?.dataUrl, screenInfo: attachment ? { imageWidth: attachment.imageWidth, imageHeight: attachment.imageHeight, displayWidth: attachment.displayWidth, displayHeight: attachment.displayHeight } : undefined };
     const nextMessages = [...messages, userMessage];
     setMessages(nextMessages);
     setDraft('');
