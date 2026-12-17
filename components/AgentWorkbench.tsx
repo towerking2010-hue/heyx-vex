@@ -129,7 +129,7 @@ const AgentWorkbench: React.FC = () => {
             <label>Agent name<input value={agentName} onChange={event => setAgentName(event.target.value)} maxLength={40} /></label>
           </div>
           <label>Instructions<textarea value={taskInstruction} onChange={event => setTaskInstruction(event.target.value)} rows={4} maxLength={8000} required placeholder="Describe the outcome you want. Be specific about format and constraints." /></label>
-          <div className="agent-form-footer"><small>Uses your configured provider. Text-only tasks; no browser or desktop actions are performed by this worker.</small><button disabled={busy || !taskTitle.trim() || !taskInstruction.trim()}>{busy ? 'Starting…' : 'Create & start task'}</button></div>
+          <div className="agent-form-footer"><small>Uses your configured provider. Text-only tasks; no browser or desktop actions. Pause/cancel cannot stop a provider request already in flight.</small><button disabled={busy || !taskTitle.trim() || !taskInstruction.trim()}>{busy ? 'Starting…' : 'Create & start task'}</button></div>
         </form>
         <div className="agent-list">
           {tasks.length === 0 && <div className="agent-empty"><strong>No agent tasks yet</strong><p>Create a task above and Vex will generate a result in the background.</p></div>}
