@@ -84,7 +84,7 @@ export class AnthropicProvider {
 
   async testKey(apiKey: ApiKey): Promise<boolean> {
     try {
-      const response = await this.client.get('/v1/messages', {
+      const response = await this.client.get('/v1/models', {
         headers: { 'x-api-key': apiKey.key },
         timeout: 5000,
       });
