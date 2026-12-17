@@ -34,3 +34,16 @@
 .chat-send-button:disabled { opacity: .4; cursor: not-allowed; }
 .chat-send-button.stop { background: #7b424d; }
 @media (max-width: 650px) { .chat-workspace { min-height: 0; } .chat-transcript { max-height: 48vh; padding: 14px 10px; } .chat-controls { align-items: stretch; } .chat-controls label, .chat-controls select, .chat-controls input { width: 100%; box-sizing: border-box; } .chat-key-indicator { margin-left: 0; } .chat-heading h2 { font-size: 19px; } }
+
+.chat-composer-tools { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.chat-composer-tools span { color: #887f99; font-size: 10px; }
+.chat-attach-button { border: 1px solid rgba(190,160,255,.22); border-radius: 9px; padding: 8px 10px; background: rgba(255,255,255,.045); color: #d7c8f2; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.chat-attach-button:disabled { opacity: .5; cursor: wait; }
+.chat-attachment-preview { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 9px; border-radius: 11px; background: rgba(255,255,255,.05); }
+.chat-attachment-preview img { width: 68px; height: 44px; object-fit: cover; border-radius: 6px; }
+.chat-attachment-preview div { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+.chat-attachment-preview strong { font-size: 11px; color: #eee8f7; }
+.chat-attachment-preview span { font-size: 10px; color: #9d92ae; }
+.chat-attachment-preview button { border: 0; background: transparent; color: #c4b5d9; font-size: 20px; cursor: pointer; }
+.chat-message-image { display: block; max-width: min(100%, 520px); max-height: 300px; margin-top: 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; object-fit: contain; }
+@media (max-width: 650px) { .chat-composer-tools { flex-wrap: wrap; } .chat-composer-tools span { width: 100%; } }
