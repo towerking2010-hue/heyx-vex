@@ -424,7 +424,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           <div className="chat-empty">
             <div className="chat-empty-orb">V</div>
             <h3>What shall we work on?</h3>
-            <p>Start a conversation with Vex. Your provider key stays in the local HeyVex gateway and is not sent to this interface.</p>
+            <p>Start a conversation with Vex. Your provider key stays in the local HeyVex gateway and is not sent to this interface. Text chat history is saved on this device; screen snapshots are not retained in history.</p>
             {!availableKeys.length && <button onClick={onOpenSettings}>Add an AI provider key</button>}
           </div>
         )}
