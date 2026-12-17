@@ -181,10 +181,11 @@ export class ConfigManager {
     return this.config.apiKeys.find(key => key.id === id);
   }
 
-  updateSettings(updates: Partial<Pick<Config, 'anime' | 'frellmapi' | 'failover' | 'port'>>): void {
+  updateSettings(updates: Partial<Pick<Config, 'anime' | 'frellmapi' | 'failover' | 'port' | 'providers'>>): void {
     this.config = {
       ...this.config,
       ...updates,
+      providers: updates.providers ? { ...this.config.providers, ...updates.providers } : this.config.providers,
       anime: updates.anime ? { ...this.config.anime, ...updates.anime } : this.config.anime,
       frellmapi: updates.frellmapi ? { ...this.config.frellmapi, ...updates.frellmapi } : this.config.frellmapi,
       failover: updates.failover ? { ...this.config.failover, ...updates.failover } : this.config.failover
