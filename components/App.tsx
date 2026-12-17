@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import KeyManagerComponent from './KeyManager';
 import SettingsComponent from './Settings';
 import AnimeCharacter from './AnimeCharacter';
+import Companion from './Companion';
 import './App.css';
 
 const App: React.FC = () => {
@@ -48,6 +49,8 @@ const App: React.FC = () => {
     const interval = window.setInterval(() => void fetchHealth(), 5000);
     return () => window.clearInterval(interval);
   }, [fetchHealth]);
+
+  if (new URLSearchParams(window.location.search).get('surface') === 'companion') return <Companion />;
 
   return (
     <div className="app">
