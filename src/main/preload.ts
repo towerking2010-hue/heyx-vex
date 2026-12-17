@@ -3,6 +3,7 @@ import type { DesktopAnnotation, OverlayPayload } from '../types/annotations';
 
 contextBridge.exposeInMainWorld('heyvex', {
   hideCompanion: () => ipcRenderer.send('heyvex:hide-companion'),
+  setCompanionExpanded: (expanded: boolean) => ipcRenderer.send('heyvex:companion-expanded', expanded),
   showWorkspace: () => ipcRenderer.send('heyvex:show-workspace'),
   toggleCompanion: () => ipcRenderer.send('heyvex:toggle-companion'),
   setCompanionExpanded: (expanded: boolean) => ipcRenderer.send('heyvex:companion-expanded', expanded),
