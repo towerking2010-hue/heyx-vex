@@ -25,6 +25,17 @@ describe('validateComputerAction', () => {
     expect(() => validateComputerAction({ type: 'press', key: 'F12' }, bounds)).toThrow(/not permitted/);
   });
 
+  it('accepts in-bounds drag and rejects out-of-bounds destinations', () => {
+    expect(validateComputerAction({ type: 'drag', fromX: 10, fromY: 20, toX: 300, toY: 400, button: 'left' }, bounds)).toEqual({ type: 'drag', fromX: 10, fromY: 20, toX: 300, toY: 400, button: 'left' });
+    expect(() => validateComputerAction({ type: 'drag', fromX: 10, fromY: 20, toX: 3000, toY: 400, button: 'left' }, bounds)).toThrow(/outside the primary display/);
+  });
+
+  it('accepts only modifier-based keyboard shortcuts', () => {
+    expect(validateComputerAction({ type: 'hotkey', keys: ['CTRL', 'SHIFT', 'S'] }, bounds)).toEqual({ type: 'hotkey', keys: ['CTRL', 'SHIFT', 'S'] });
+    expect(() => validateComputerAction({ type: 'hotkey', keys: ['CTRL', 'F12'] }, bounds)).toThrow(/supported key/);
+    expect(() => validateComputerAction({ type: 'hotkey', keys: ['CTRL', 'CTRL', 'A'] }, bounds)).toThrow(/supported key/);
+  });
+
   it('bounds scroll magnitude', () => {
     expect(() => validateComputerAction({ type: 'scroll', x: 20, y: 20, delta: 5000 }, bounds)).toThrow(/Scroll delta/);
   });
