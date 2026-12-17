@@ -28,7 +28,7 @@ export class OpenAIProvider {
     try {
       const headers: Record<string, string> = {
         ...request.headers,
-        ...(apiKey.key.startsWith('sk-') ? { Authorization: `Bearer ${apiKey.key}` } : {}),
+        Authorization: `Bearer ${apiKey.key}`,
       };
 
       const response = await this.client({
