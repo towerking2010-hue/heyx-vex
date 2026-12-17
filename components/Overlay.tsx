@@ -6,7 +6,12 @@ const colors: Record<string, string> = { purple: '#c69aff', blue: '#78b8ff', gre
 
 export default function Overlay() {
   const [payload, setPayload] = useState<OverlayPayload>({ width: 100, height: 100, annotations: [] });
-  useEffect(() => window.heyvex.onAnnotations(setPayload), []);
+  useEffect(() => {
+    document.documentElement.classList.add('vex-overlay-root');
+    document.body.classList.add('vex-overlay-root');
+    const removeListener = window.heyvex.onAnnotations(setPayload);
+    return () => { removeListener(); document.documentElement.classList.remove('vex-overlay-root'); document.body.classList.remove('vex-overlay-root'); };
+  }, []);
   return (
     <div className="vex-annotation-overlay" aria-hidden="true">
       <svg viewBox={`0 0 ${payload.width} ${payload.height}`} preserveAspectRatio="none">
