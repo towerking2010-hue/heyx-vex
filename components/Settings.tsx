@@ -3,7 +3,7 @@ import type { Config } from '../src/types';
 
 interface SettingsProps {
   onClose: () => void;
-  config: { anime?: Partial<Config['anime']>; frellmapi?: { enabled?: boolean; configured?: boolean } } | null;
+  config: { anime?: Partial<Config['anime']>; frellmapi?: { enabled?: boolean; configured?: boolean }; providers?: { openai?: { baseUrl?: string } } } | null;
   onSave: () => void;
 }
 
@@ -13,6 +13,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, config, onSave }) => {
   const [frellmapiEnabled, setFrellmapiEnabled] = useState(false);
   const [frellmapiApiKey, setFrellmapiApiKey] = useState('');
   const [provider, setProvider] = useState<'openai' | 'anthropic' | 'google'>('openai');
+  const [compatibleBaseUrl, setCompatibleBaseUrl] = useState('https://api.openai.com/v1');
   const [apiKey, setApiKey] = useState('');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
@@ -21,6 +22,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, config, onSave }) => {
     setAnimeEnabled(config?.anime?.enabled ?? true);
     setCharacterName(config?.anime?.characterName ?? 'Vex-chan');
     setFrellmapiEnabled(config?.frellmapi?.enabled ?? false);
+    setCompatibleBaseUrl(config?.providers?.openai?.baseUrl || 'https://api.openai.com/v1');
   }, [config]);
 
   const handleSave = async () => {
@@ -32,7 +34,8 @@ const Settings: React.FC<SettingsProps> = ({ onClose, config, onSave }) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           anime: { enabled: animeEnabled, characterName },
-          frellmapi: { enabled: frellmapiEnabled, apiKey: frellmapiApiKey || undefined }
+          frellmapi: { enabled: frellmapiEnabled, apiKey: frellmapiApiKey || undefined },
+          providers: { openai: { baseUrl: compatibleBaseUrl.trim() } }
         })
       });
       if (!response.ok) throw new Error((await response.json()).error || 'Could not save settings');
@@ -88,11 +91,16 @@ const Settings: React.FC<SettingsProps> = ({ onClose, config, onSave }) => {
           <div className="setting-control">
             <label htmlFor="provider-select">Provider</label>
             <select id="provider-select" value={provider} onChange={event => setProvider(event.target.value as typeof provider)}>
-              <option value="openai">OpenAI</option>
+              <option value="openai">OpenAI-compatible (OpenAI, OpenRouter, Groq, Together, local gateways…)</option>
               <option value="anthropic">Anthropic</option>
               <option value="google">Google Gemini</option>
             </select>
           </div>
+          {provider === 'openai' && <div className="setting-control">
+            <label htmlFor="compatible-base-url">Compatible API base URL</label>
+            <input id="compatible-base-url" type="url" value={compatibleBaseUrl} onChange={event => setCompatibleBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" />
+            <small>Uses the OpenAI Chat Completions format and Bearer authentication. For local models, use an HTTP localhost URL.</small>
+          </div>}
           <div className="setting-control">
             <label htmlFor="provider-key">API key</label>
             <input id="provider-key" type="password" autoComplete="off" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder="Paste your API key" />
