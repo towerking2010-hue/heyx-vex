@@ -13,3 +13,7 @@ data/config.json
 Thumbs.db
 *.swp
 *.swo
+
+assets/icon.png
+assets/icon.ico
+assets/icon.icns
