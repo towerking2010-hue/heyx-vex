@@ -12,8 +12,9 @@ const app = express();
 const configPath = process.env.HEYVEX_CONFIG_PATH ||
   path.join(process.env.HEYVEX_USER_DATA || path.join(process.cwd(), 'data'), 'config.json');
 const configManager = new ConfigManager(configPath);
-const conversationStore = new ConversationStore(path.join(path.dirname(configPath), 'conversations.json'));
-const workspaceStore = new WorkspaceStore(path.join(path.dirname(configPath), 'workspace.json'));
+const localDataCodec = { encode: (value: string) => configManager.encodeLocalData(value), decode: (value: string) => configManager.decodeLocalData(value) };
+const conversationStore = new ConversationStore(path.join(path.dirname(configPath), 'conversations.json'), localDataCodec);
+const workspaceStore = new WorkspaceStore(path.join(path.dirname(configPath), 'workspace.json'), localDataCodec);
 const activeAgentTasks = new Set<string>();
 const router = new ProxyRouter(configManager.getConfig(), (id, count) => configManager.incrementUsage(id, count));
 
