@@ -343,7 +343,8 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   };
 
   return (
-    <div className="chat-layout">\n      <aside className="chat-history-panel" aria-label="Conversation history">
+    <div className="chat-layout">
+      <aside className="chat-history-panel" aria-label="Conversation history">
         <div className="chat-history-title">Recent conversations</div>
         {historyLoading && <p className="chat-history-empty">Loading history…</p>}
         {!historyLoading && conversations.length === 0 && <p className="chat-history-empty">Your saved chats will appear here.</p>}
@@ -432,7 +433,8 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
             : <button className="chat-send-button" onClick={() => void sendMessage()} disabled={!canSend}>Send</button>}
         </div>
       </div>
-    </section>
+      </section>
+    </div>
   );
 };
 
