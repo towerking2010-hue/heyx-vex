@@ -24,23 +24,25 @@ const DEFAULT_CONFIG: Config = {
 const ENCRYPTED_FORMAT = 'aes-256-gcm-dpapi-v1';
 
 function protectForCurrentWindowsUser(value: string): string {
-  const encoded = Buffer.from(value, 'utf8').toString('base64');
-  const script = "$plain=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + encoded + "')); " +
+  const script = "$encoded=[Console]::In.ReadToEnd().Trim(); " +
+    "$plain=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded)); " +
     "$secure=ConvertTo-SecureString -String $plain -AsPlainText -Force; " +
     "[Console]::Write((ConvertFrom-SecureString -SecureString $secure))";
   return execFileSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
+    input: Buffer.from(value, 'utf8').toString('base64'),
     encoding: 'utf8', windowsHide: true, timeout: 10000, maxBuffer: 1024 * 1024
   }).trim();
 }
 
 function unprotectForCurrentWindowsUser(value: string): string {
-  const encoded = Buffer.from(value, 'utf8').toString('base64');
-  const script = "$protected=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + encoded + "')); " +
+  const script = "$encoded=[Console]::In.ReadToEnd().Trim(); " +
+    "$protected=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded)); " +
     "$secure=ConvertTo-SecureString -String $protected; " +
     "$pointer=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure); " +
     "try { $plain=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer); [Console]::Write([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($plain))) } " +
     "finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }";
   const decoded = execFileSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
+    input: Buffer.from(value, 'utf8').toString('base64'),
     encoding: 'utf8', windowsHide: true, timeout: 10000, maxBuffer: 1024 * 1024
   }).trim();
   return Buffer.from(decoded, 'base64').toString('utf8');
