@@ -133,8 +133,21 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
     setIsLoading(true);
     const controller = new AbortController();
     activeRequest.current = controller;
+    let activeConversationId = conversationId;
 
     try {
+      if (!activeConversationId) {
+        const createdResponse = await fetch('/api/conversations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: text.slice(0, 64) })
+        });
+        const created = await createdResponse.json();
+        if (!createdResponse.ok) throw new Error(created.error || 'Could not create conversation.');
+        activeConversationId = created.id;
+        setConversationId(created.id);
+      }
+      await persistConversation(activeConversationId, nextMessages);
       let endpoint = '';
       let body: any;
       if (provider === 'openai') {
@@ -226,12 +239,20 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
       }
 
       if (!answer.trim()) throw new Error('The provider returned an empty response.');
-      setMessages(current => [...current, { role: 'assistant', content: answer, id: crypto.randomUUID() }]);
+      const assistantMessage: Message = { role: 'assistant', content: answer, id: crypto.randomUUID() };
+      setMessages(current => [...current, assistantMessage]);
+      if (activeConversationId) {
+        await persistConversation(activeConversationId, [...nextMessages, assistantMessage]);
+        void refreshConversations();
+      }
     } catch (caught) {
       if (caught instanceof DOMException && caught.name === 'AbortError') {
-        setMessages(current => [...current, { role: 'assistant', content: 'Response stopped.', id: crypto.randomUUID() }]);
+        const stoppedMessage: Message = { role: 'assistant', content: 'Response stopped.', id: crypto.randomUUID() };
+        setMessages(current => [...current, stoppedMessage]);
+        if (activeConversationId) void persistConversation(activeConversationId, [...nextMessages, stoppedMessage]).then(refreshConversations).catch(() => undefined);
       } else {
         setError(caught instanceof Error ? caught.message : 'Unable to contact the AI provider.');
+        if (activeConversationId) void persistConversation(activeConversationId, nextMessages).then(refreshConversations).catch(() => undefined);
       }
     } finally {
       if (activeRequest.current === controller) activeRequest.current = null;
