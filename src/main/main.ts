@@ -306,7 +306,12 @@ function describeComputerAction(action: ComputerAction, desktopAction: ComputerA
   if (action.type === 'move') return 'Move the mouse pointer to desktop position ' + (desktopAction as { x: number }).x + ', ' + (desktopAction as { y: number }).y + '?';
   if (action.type === 'click') return 'Move the pointer and ' + action.button + '-click at desktop position ' + (desktopAction as { x: number }).x + ', ' + (desktopAction as { y: number }).y + '?';
   if (action.type === 'scroll') return 'Scroll ' + (action.delta > 0 ? 'up' : 'down') + ' at desktop position ' + (desktopAction as { x: number }).x + ', ' + (desktopAction as { y: number }).y + '?';
-  if (action.type === 'type') return 'Type this text into the currently focused application:\n\n“' + action.text + '”';
+  if (action.type === 'type') return 'Type this text into the currently focused application:\\n\\n“' + action.text + '”';
+  if (action.type === 'drag') {
+    const drag = desktopAction as Extract<ComputerAction, { type: 'drag' }>;
+    return 'Drag the ' + action.button + ' mouse button from ' + drag.fromX + ', ' + drag.fromY + ' to ' + drag.toX + ', ' + drag.toY + '?';
+  }
+  if (action.type === 'hotkey') return 'Press the keyboard shortcut ' + action.keys.join(' + ') + ' in the currently focused application?';
   return 'Press the ' + action.key + ' key in the currently focused application?';
 }
 
