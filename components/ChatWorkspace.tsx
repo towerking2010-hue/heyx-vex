@@ -4,6 +4,7 @@ import './ChatWorkspace.css';
 
 type Provider = 'openai' | 'anthropic' | 'google';
 type Message = { role: 'user' | 'assistant'; content: string; id: string; imageDataUrl?: string; screenInfo?: { imageWidth: number; imageHeight: number; displayWidth: number; displayHeight: number } };
+type ConversationSummary = { id: string; title: string; updatedAt: string; messageCount: number };
 
 const COMPUTER_TOOL = { type: 'function', function: { name: 'computer_action', description: 'Perform one desktop action using coordinates from the most recently shared screen snapshot. Every action requires user approval.', parameters: { type: 'object', properties: { type: { type: 'string', enum: ['move', 'click', 'scroll', 'type', 'press'] }, x: { type: 'integer', description: 'Horizontal coordinate in the attached screenshot image.' }, y: { type: 'integer', description: 'Vertical coordinate in the attached screenshot image.' }, button: { type: 'string', enum: ['left', 'right', 'middle'] }, delta: { type: 'integer', description: 'Scroll amount; positive scrolls up, negative scrolls down.' }, text: { type: 'string', description: 'Text to type into the focused application, up to 1000 characters.' }, key: { type: 'string', enum: ['ENTER', 'TAB', 'ESC', 'BACKSPACE', 'SPACE', 'ARROWUP', 'ARROWDOWN', 'ARROWLEFT', 'ARROWRIGHT', 'HOME', 'END', 'PAGEUP', 'PAGEDOWN', 'DELETE'] } }, required: ['type'], additionalProperties: false } } };
 
@@ -27,6 +28,9 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   const [model, setModel] = useState(defaultModels.openai);
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [attachment, setAttachment] = useState<{ dataUrl: string; displayName: string; imageWidth: number; imageHeight: number; displayWidth: number; displayHeight: number } | null>(null);
@@ -38,6 +42,62 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   const activeRecognition = useRef<any>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeRequest = useRef<AbortController | null>(null);
+
+  const refreshConversations = async () => {
+    setHistoryLoading(true);
+    try {
+      const response = await fetch('/api/conversations');
+      if (response.ok) setConversations(await response.json());
+    } catch {
+      setError('Conversation history is temporarily unavailable.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const persistConversation = async (id: string, list: Message[]) => {
+    const response = await fetch('/api/conversations/' + encodeURIComponent(id), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: list.map(message => ({ id: message.id, role: message.role, content: message.content })) })
+    });
+    if (!response.ok) throw new Error('Could not save this conversation locally.');
+  };
+
+  const createNewChat = () => {
+    if (isLoading) return;
+    setConversationId(null);
+    setMessages([]);
+    setDraft('');
+    setAttachment(null);
+    setError('');
+  };
+
+  const openConversation = async (id: string) => {
+    if (isLoading) return;
+    setError('');
+    try {
+      const response = await fetch('/api/conversations/' + encodeURIComponent(id));
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not open conversation.');
+      setConversationId(data.id);
+      setMessages((data.messages || []).map((message: Message) => ({ id: message.id, role: message.role, content: message.content })));
+      setAttachment(null);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not open conversation.');
+    }
+  };
+
+  const deleteConversation = async (id: string) => {
+    try {
+      const response = await fetch('/api/conversations/' + encodeURIComponent(id), { method: 'DELETE' });
+      if (!response.ok) throw new Error('Could not delete conversation.');
+      if (conversationId === id) createNewChat();
+      await refreshConversations();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not delete conversation.');
+    }
+  };
 
   const availableKeys = keys.filter(key => key.provider === provider && key.enabled && key.configured && key.health !== 'exhausted');
   const canSend = Boolean(draft.trim()) && !isLoading && availableKeys.length > 0;
