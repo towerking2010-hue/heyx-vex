@@ -131,3 +131,36 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .settings-btn { padding: 7px 9px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+
+.connectors-workspace { display:flex; flex-direction:column; gap:18px; }
+.connectors-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+.connectors-heading h2 { margin-bottom:6px; }
+.connectors-heading p { margin:0; color:var(--vex-muted); font-size:12px; }
+.connectors-heading>span { color:#c6a9f2; font-size:11px; white-space:nowrap; }
+.connector-notice { display:flex; flex-direction:column; gap:5px; padding:12px 14px; border:1px solid rgba(197,164,247,.18); border-radius:11px; background:rgba(159,120,209,.07); color:#c8c0d2; font-size:11px; line-height:1.5; }
+.connector-notice strong { color:#e8dcfa; }
+.connector-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:16px; border:1px solid var(--vex-border); border-radius:12px; background:rgba(255,255,255,.025); }
+.connector-form h3 { grid-column:1/-1; margin:0; font-size:13px; }
+.connector-form label { display:flex; flex-direction:column; gap:6px; color:#cfc8d7; font-size:11px; }
+.connector-form label:nth-of-type(2) { grid-column:1/-1; }
+.connector-form label span,.connector-form small { color:var(--vex-muted); }
+.connector-form input,.connector-tool textarea { width:100%; min-width:0; border:1px solid var(--vex-border); border-radius:8px; padding:9px 10px; background:#0c0c10; color:#f4f1f8; font-size:11px; }
+.connector-form button,.connector-actions button,.connector-tool button { justify-self:start; border:1px solid rgba(194,163,241,.25); border-radius:8px; padding:9px 12px; background:rgba(173,137,224,.14); color:#eee5fa; font-size:11px; cursor:pointer; }
+.connector-form button:disabled,.connector-actions button:disabled,.connector-tool button:disabled { opacity:.5; cursor:wait; }
+.connector-form small { align-self:center; font-size:10px; }
+.connector-message { margin:0; color:#c9b5e8; font-size:11px; }
+.connector-list { display:flex; flex-direction:column; gap:10px; }
+.connector-empty { padding:24px; text-align:center; color:var(--vex-muted); border:1px dashed var(--vex-border); border-radius:12px; font-size:12px; }
+.connector-card { padding:14px; border:1px solid var(--vex-border); border-radius:12px; background:rgba(255,255,255,.025); }
+.connector-card-head { display:flex; justify-content:space-between; align-items:center; gap:14px; }
+.connector-card-head>div:first-child { min-width:0; display:flex; flex-direction:column; gap:5px; }
+.connector-card-head strong,.connector-tool strong { color:#eee8f5; font-size:12px; }
+.connector-card-head small { overflow-wrap:anywhere; color:var(--vex-muted); font-size:10px; }
+.connector-actions { display:flex; gap:7px; flex-wrap:wrap; }
+.connector-actions .connector-remove { border-color:rgba(235,130,145,.18); background:rgba(235,130,145,.07); }
+.connector-tools { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; margin-top:14px; }
+.connector-tool { display:flex; flex-direction:column; align-items:stretch; gap:8px; min-width:0; padding:12px; border:1px solid var(--vex-border); border-radius:10px; background:rgba(0,0,0,.15); }
+.connector-tool p { margin:5px 0 0; color:var(--vex-muted); font-size:10px; line-height:1.5; }
+.connector-tool textarea { resize:vertical; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+.connector-tool pre { max-height:180px; overflow:auto; margin:0; padding:9px; border-radius:7px; background:#09090c; color:#cfc5dc; white-space:pre-wrap; overflow-wrap:anywhere; font-size:10px; }
+@media(max-width:760px) { .connector-form { grid-template-columns:1fr; } .connector-form label:nth-of-type(2) { grid-column:auto; } .connector-card-head { align-items:flex-start; flex-direction:column; } .connector-actions { width:100%; } }
