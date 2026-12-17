@@ -41,7 +41,7 @@
   "port": 8080,
   "anime": {
     "enabled": true,
-    "characterName": "Vex"
+    "characterName": "Vex-chan"
   },
   "failover": {
     "autoRotate": true,
