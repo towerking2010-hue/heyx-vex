@@ -1,9 +1,10 @@
-import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage } from 'electron';
+import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut, screen } from 'electron';
 import path from 'path';
 import { fork, ChildProcess } from 'child_process';
 import net from 'net';
 
 let mainWindow: BrowserWindow | null = null;
+let companionWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let serverProcess: ChildProcess | null = null;
 let isQuitting = false;
@@ -11,9 +12,23 @@ let isQuitting = false;
 const isDev = !app.isPackaged;
 const rendererUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:3000';
 const gatewayPort = Number(process.env.HEYVEX_PORT || 8080);
+const secureWebPreferences = () => ({
+  preload: path.join(__dirname, 'preload.js'),
+  contextIsolation: true,
+  nodeIntegration: false,
+  sandbox: true
+});
 
 function getAssetPath(name: string): string {
   return path.join(app.getAppPath(), 'assets', name);
+}
+
+function workspaceUrl(): string {
+  return isDev ? rendererUrl : `http://127.0.0.1:${gatewayPort}/`;
+}
+
+function companionUrl(): string {
+  return `${workspaceUrl()}?surface=companion`;
 }
 
 function startServer(): void {
@@ -46,6 +61,12 @@ function waitForGateway(): Promise<void> {
 }
 
 function createWindow(): void {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.show();
+    mainWindow.focus();
+    return;
+  }
+
   mainWindow = new BrowserWindow({
     width: 1180,
     height: 800,
@@ -53,11 +74,10 @@ function createWindow(): void {
     minHeight: 560,
     show: false,
     title: 'HeyVex',
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+    webPreferences: secureWebPreferences()
   });
 
-  if (isDev) void mainWindow.loadURL(rendererUrl);
-  else void mainWindow.loadURL(`http://127.0.0.1:${gatewayPort}/`);
+  void mainWindow.loadURL(workspaceUrl());
   if (isDev) mainWindow.webContents.openDevTools({ mode: 'detach' });
   mainWindow.once('ready-to-show', () => mainWindow?.show());
   mainWindow.on('close', event => {
@@ -67,34 +87,96 @@ function createWindow(): void {
 }
 
 function showWindow(): void {
-  if (!mainWindow) createWindow();
+  createWindow();
   mainWindow?.show();
   mainWindow?.focus();
+}
+
+function createCompanionWindow(): void {
+  if (companionWindow && !companionWindow.isDestroyed()) {
+    companionWindow.show();
+    companionWindow.focus();
+    return;
+  }
+
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const width = 360;
+  const height = 500;
+  companionWindow = new BrowserWindow({
+    width,
+    height,
+    minWidth: 320,
+    minHeight: 420,
+    x: Math.max(workArea.x, workArea.x + workArea.width - width - 20),
+    y: workArea.y + 40,
+    show: false,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: true,
+    movable: true,
+    webPreferences: secureWebPreferences()
+  });
+
+  companionWindow.setAlwaysOnTop(true, 'floating');
+  companionWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  void companionWindow.loadURL(companionUrl());
+  companionWindow.once('ready-to-show', () => companionWindow?.show());
+  companionWindow.on('close', event => {
+    if (!isQuitting) { event.preventDefault(); companionWindow?.hide(); }
+  });
+  companionWindow.on('closed', () => { companionWindow = null; });
+}
+
+function showCompanion(): void {
+  createCompanionWindow();
+  companionWindow?.show();
+  companionWindow?.focus();
+}
+
+function toggleCompanion(): void {
+  if (companionWindow && companionWindow.isVisible()) companionWindow.hide();
+  else showCompanion();
 }
 
 function createTray(): void {
   const icon = nativeImage.createFromPath(getAssetPath('icon.png'));
   if (icon.isEmpty()) {
-    console.warn('Tray icon missing; continuing without a tray icon.');
+    console.warn('Tray icon missing; global shortcut remains available.');
     return;
   }
   tray = new Tray(icon);
   tray.setToolTip('HeyVex');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Show HeyVex', click: showWindow },
+    { label: 'Open workspace', click: showWindow },
+    { label: 'Show / hide Vex', click: toggleCompanion },
     { type: 'separator' },
-    { label: 'Quit', click: () => app.quit() }
+    { label: 'Quit HeyVex', click: () => app.quit() }
   ]));
-  tray.on('click', showWindow);
+  tray.on('click', toggleCompanion);
+}
+
+function registerDesktopControls(): void {
+  ipcMain.on('heyvex:hide-companion', () => companionWindow?.hide());
+  ipcMain.on('heyvex:show-workspace', showWindow);
+  ipcMain.on('heyvex:toggle-companion', toggleCompanion);
+  ipcMain.handle('heyvex:version', () => app.getVersion());
+
+  const registered = globalShortcut.register('Alt+Shift+V', toggleCompanion);
+  if (!registered) console.warn('Unable to register Alt+Shift+V; another application may already use it.');
 }
 
 app.whenReady().then(async () => {
   try {
     if (!isDev) startServer();
     await waitForGateway();
+    registerDesktopControls();
     createWindow();
+    createCompanionWindow();
     createTray();
-    ipcMain.handle('heyvex:version', () => app.getVersion());
     app.on('activate', showWindow);
   } catch (error) {
     console.error('Unable to initialize HeyVex:', error);
@@ -104,9 +186,11 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', () => {
   isQuitting = true;
+  globalShortcut.unregisterAll();
   serverProcess?.kill();
   serverProcess = null;
 });
+
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin' && !tray) app.quit();
 });
