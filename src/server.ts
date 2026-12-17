@@ -36,6 +36,10 @@ function forwardHeaders(headers: Record<string, unknown>): Record<string, string
   );
 }
 
+function refreshRouter(): void {
+  router.updateConfig(configManager.getConfig());
+}
+
 async function proxyRequest(provider: ProxyRequest['provider'], req: express.Request, res: express.Response) {
   try {
     const endpoint = req.path.replace(new RegExp('^/' + provider + '/?'), '');
@@ -58,15 +62,17 @@ async function proxyRequest(provider: ProxyRequest['provider'], req: express.Req
 }
 
 app.get('/api/health', (_req, res) => {
+  refreshRouter();
   res.json({ status: 'ok', version: appVersion(), uptime: process.uptime(), keys: router.getKeyManager().getStatus(), config: publicConfig() });
 });
 app.get('/api/status', (_req, res) => {
+  refreshRouter();
   res.json({ keys: router.getKeyManager().getStatus(), config: publicConfig() });
 });
 app.get('/api/config', (_req, res) => res.json(publicConfig()));
 app.put('/api/config', (req, res) => {
   const updates = req.body || {};
-  const safeUpdates: Partial<Pick<Config, 'anime' | 'frellmapi'>> = {};
+  const safeUpdates: Partial<Pick<Config, 'anime' | 'frellmapi' | 'failover'>> = {};
   if (updates.anime && typeof updates.anime === 'object') {
     safeUpdates.anime = {
       enabled: Boolean(updates.anime.enabled),
@@ -80,7 +86,15 @@ app.put('/api/config', (req, res) => {
       providers: configManager.getConfig().frellmapi.providers || []
     };
   }
+  if (updates.failover && typeof updates.failover === 'object') {
+    safeUpdates.failover = {
+      autoRotate: updates.failover.autoRotate !== false,
+      retryAttempts: Math.max(1, Math.min(10, Number(updates.failover.retryAttempts) || 3)),
+      fallbackDelayMs: Math.max(0, Math.min(5000, Number(updates.failover.fallbackDelayMs) || 150))
+    };
+  }
   configManager.updateSettings(safeUpdates);
+  refreshRouter();
   res.json({ message: 'Settings saved', config: publicConfig() });
 });
 
@@ -89,12 +103,13 @@ app.get('/api/keys', (_req, res) => {
 });
 app.post('/api/keys', (req, res) => {
   const { provider, key, quota = 0, enabled = true, priority = 1 } = req.body || {};
-  if (!['openai', 'anthropic', 'google', 'frellmapi'].includes(provider) || typeof key !== 'string' || !key.trim()) {
+  if (!['openai', 'anthropic', 'google'].includes(provider) || typeof key !== 'string' || !key.trim()) {
     res.status(400).json({ error: 'A supported provider and non-empty API key are required.' });
     return;
   }
   const id = `${provider}-${Date.now().toString(36)}`;
-  configManager.addKey({ id, provider, key: key.trim(), quota: Number(quota) || 0, used: 0, enabled: Boolean(enabled), priority: Math.max(1, Number(priority) || 1), health: 'healthy' });
+  configManager.addKey({ id, provider, key: key.trim(), quota: Math.max(0, Number(quota) || 0), used: 0, enabled: Boolean(enabled), priority: Math.max(1, Number(priority) || 1), health: 'healthy' });
+  refreshRouter();
   res.status(201).json({ id, provider, configured: true });
 });
 app.put('/api/keys/:id', (req, res) => {
@@ -106,6 +121,7 @@ app.put('/api/keys/:id', (req, res) => {
     res.status(404).json({ error: 'Key not found or no valid fields supplied.' });
     return;
   }
+  refreshRouter();
   res.json({ message: 'Key updated' });
 });
 app.delete('/api/keys/:id', (req, res) => {
@@ -113,6 +129,7 @@ app.delete('/api/keys/:id', (req, res) => {
     res.status(404).json({ error: 'Key not found' });
     return;
   }
+  refreshRouter();
   res.json({ message: 'Key removed' });
 });
 app.post('/api/keys/test', async (req, res) => {
@@ -121,6 +138,7 @@ app.post('/api/keys/test', async (req, res) => {
     res.status(404).json({ valid: false, error: 'Key not found' });
     return;
   }
+  refreshRouter();
   res.json({ valid: await router.testKey(key) });
 });
 
@@ -128,8 +146,6 @@ app.all('/openai/*', (req, res) => void proxyRequest('openai', req, res));
 app.all('/anthropic/*', (req, res) => void proxyRequest('anthropic', req, res));
 app.all('/google/*', (req, res) => void proxyRequest('google', req, res));
 
-// In packaged mode the renderer is served by this same loopback server, so relative
-// /api requests work without file:// origin or permissive CORS exceptions.
 const rendererDir = path.join(__dirname, '../renderer');
 if (fs.existsSync(path.join(rendererDir, 'index.html'))) {
   app.use(express.static(rendererDir));
