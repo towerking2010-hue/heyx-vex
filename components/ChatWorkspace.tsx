@@ -102,6 +102,8 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   const availableKeys = keys.filter(key => key.provider === provider && key.enabled && key.configured && key.health !== 'exhausted');
   const canSend = Boolean(draft.trim()) && !isLoading && availableKeys.length > 0;
 
+  useEffect(() => { void refreshConversations(); }, []);
+
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, isLoading]);
@@ -347,9 +349,25 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           <h2>Chat with Vex</h2>
           <p>Ask questions and work through ideas together.</p>
         </div>
-        <button className="chat-new-button" onClick={() => { if (!isLoading) { setMessages([]); setError(''); } }} disabled={isLoading}>New chat</button>
+        <button className="chat-new-button" onClick={createNewChat} disabled={isLoading}>New chat</button>
       </header>
 
+      <aside className="chat-history-panel" aria-label="Conversation history">
+        <div className="chat-history-title">Recent conversations</div>
+        {historyLoading && <p className="chat-history-empty">Loading history…</p>}
+        {!historyLoading && conversations.length === 0 && <p className="chat-history-empty">Your saved chats will appear here.</p>}
+        <div className="chat-history-list">
+          {conversations.map(item => (
+            <div className={`chat-history-item ${conversationId === item.id ? 'selected' : ''}`} key={item.id}>
+              <button className="chat-history-open" onClick={() => void openConversation(item.id)} disabled={isLoading} title={item.title}>
+                <span>{item.title}</span>
+                <small>{item.messageCount} messages</small>
+              </button>
+              <button className="chat-history-delete" onClick={() => void deleteConversation(item.id)} disabled={isLoading} aria-label={`Delete ${item.title}`} title="Delete conversation">×</button>
+            </div>
+          ))}
+        </div>
+      </aside>
       <div className="chat-controls">
         <label>
           <span>Provider</span>
