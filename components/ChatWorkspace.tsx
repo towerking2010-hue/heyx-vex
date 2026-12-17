@@ -156,6 +156,12 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
       }
       if (!activeConversationId) throw new Error('Could not create conversation.');
       await persistConversation(activeConversationId, nextMessages);
+      const hasScreenshot = nextMessages.some(message => Boolean(message.imageDataUrl));
+      const openAiTools = [
+        ...(computerControlEnabled ? [COMPUTER_TOOL] : []),
+        ...(hasScreenshot ? [ANNOTATION_TOOL] : []),
+        ...((computerControlEnabled || hasScreenshot) ? [CLEAR_ANNOTATIONS_TOOL] : [])
+      ];
       let endpoint = '';
       let body: any;
       if (provider === 'openai') {
@@ -164,10 +170,10 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           model,
           stream: false,
           messages: [
-            { role: 'system', content: 'You are Vex, a capable desktop AI companion. Be attentive, clear, and helpful. Never claim to have seen or controlled the user’s screen or computer unless a real computer-use tool has explicitly provided that capability in this session.' + (computerControlEnabled ? ' Computer control is enabled. You may use computer_action when necessary. Use coordinates relative to the most recently shared screenshot. Every computer action requires separate user approval; never retry a declined action. After each approved action, a fresh screenshot is captured and sent to you. You may use annotate_screen to highlight interface elements and clear_annotations to remove highlights. Ask for a fresh screen snapshot if you lack current visual context.' : '') + (() => { const info = [...nextMessages].reverse().find(message => message.screenInfo)?.screenInfo; return info ? ' Latest screenshot is ' + info.imageWidth + 'x' + info.imageHeight + '; primary display is ' + info.displayWidth + 'x' + info.displayHeight + '. Use screenshot-image coordinates for computer actions.' : ''; })() },
+            { role: 'system', content: 'You are Vex, a capable desktop AI companion. Be attentive, clear, and helpful. Never claim to have seen or controlled the user’s screen or computer unless a real computer-use tool has explicitly provided that capability in this session.' + (computerControlEnabled ? ' Computer control is enabled. You may use computer_action when necessary. Use coordinates relative to the most recently shared screenshot. Every computer action requires separate user approval; never retry a declined action. After each approved action, a fresh screenshot is captured and sent to you.' : '') + (hasScreenshot ? ' A user-shared screen snapshot is available. You may use annotate_screen to highlight interface elements even when mouse and keyboard control is disabled. Use screenshot-image coordinates. clear_annotations removes highlights.' : '') + (() => { const info = [...nextMessages].reverse().find(message => message.screenInfo)?.screenInfo; return info ? ' Latest screenshot is ' + info.imageWidth + 'x' + info.imageHeight + '; primary display is ' + info.displayWidth + 'x' + info.displayHeight + '. Use screenshot-image coordinates for computer actions.' : ''; })() },
             ...nextMessages.map(message => ({ role: message.role, content: message.imageDataUrl ? [{ type: 'text', text: message.content }, { type: 'image_url', image_url: { url: message.imageDataUrl, detail: 'high' } }] : message.content }))
           ],
-          ...(computerControlEnabled ? { tools: [COMPUTER_TOOL, ANNOTATION_TOOL, CLEAR_ANNOTATIONS_TOOL], tool_choice: 'auto' } : {})
+          ...(openAiTools.length ? { tools: openAiTools, tool_choice: 'auto' } : {})
         };
       } else if (provider === 'anthropic') {
         endpoint = '/anthropic/v1/messages';
@@ -189,7 +195,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
       }
 
       let answer = '';
-      if (provider === 'openai' && computerControlEnabled) {
+      if (provider === 'openai' && openAiTools.length) {
         const apiMessages: any[] = [...body.messages];
         let actionsTaken = 0;
         for (let round = 0; round < 4; round += 1) {
