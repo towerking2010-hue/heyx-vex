@@ -192,6 +192,11 @@ export class ConfigManager {
     this.saveConfig();
   }
 
+  replaceProviders(providers: Config['providers']): void {
+    this.config.providers = providers;
+    this.saveConfig();
+  }
+
   updateKey(id: string, updates: Partial<Config['apiKeys'][number]>): boolean {
     const key = this.getKeyById(id);
     if (!key) return false;
