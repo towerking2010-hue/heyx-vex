@@ -30,7 +30,9 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [attachment, setAttachment] = useState<{ dataUrl: string; displayName: string; imageWidth: number; imageHeight: number; displayWidth: number; displayHeight: number } | null>(null);
-  const [capturing, setCapturing] = useState(false);\n  const [computerControlEnabled, setComputerControlEnabled] = useState(false);\n  const [computerControlBusy, setComputerControlBusy] = useState(false);
+  const [capturing, setCapturing] = useState(false);
+  const [computerControlEnabled, setComputerControlEnabled] = useState(false);
+  const [computerControlBusy, setComputerControlBusy] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const activeRecognition = useRef<any>(null);
@@ -44,9 +46,11 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, isLoading]);
 
-  useEffect(() => () => { activeRequest.current?.abort(); activeRecognition.current?.stop?.(); window.speechSynthesis?.cancel?.(); }, []);\n  useEffect(() => window.heyvex.onComputerControlStopped(() => setComputerControlEnabled(false)), []);
+  useEffect(() => () => { activeRequest.current?.abort(); activeRecognition.current?.stop?.(); window.speechSynthesis?.cancel?.(); }, []);
+  useEffect(() => window.heyvex.onComputerControlStopped(() => setComputerControlEnabled(false)), []);
 
   const changeProvider = (next: Provider) => {
+    if (next !== 'openai' && computerControlEnabled) { void window.heyvex.disableComputerControl(); setComputerControlEnabled(false); }
     setProvider(next);
     setModel(defaultModels[next]);
     setError('');
