@@ -49,7 +49,7 @@ export class WorkspaceStore {
       recovered = true;
       return { ...task, status: 'queued', error: 'The previous run was interrupted. Start this task again to retry.', updatedAt: now };
     });
-    if (recovered) this.persist();
+    if (recovered || (this.codec && fs.existsSync(this.filePath))) this.persist();
   }
 
   private load(): WorkspaceData {
