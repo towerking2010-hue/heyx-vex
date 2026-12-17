@@ -24,10 +24,14 @@ const Companion: React.FC = () => {
         if (!response.ok) throw new Error('Gateway unavailable');
         const data = await response.json();
         if (active) setHealth(data);
+      } catch {
+        if (active) setHealth({ status: 'offline', keys: [] });
+      }
+      try {
         const historyResponse = await fetch('/api/conversations');
         if (historyResponse.ok && active) setRecentConversations((await historyResponse.json()).slice(0, 3));
       } catch {
-        if (active) setHealth({ status: 'offline', keys: [] });
+        // Keep the last known recent-chat list if history is temporarily unavailable.
       }
     };
     void refresh();
