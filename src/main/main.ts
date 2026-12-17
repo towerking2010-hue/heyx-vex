@@ -9,6 +9,7 @@ let mainWindow: BrowserWindow | null = null;
 let companionWindow: BrowserWindow | null = null;
 let overlayWindow: BrowserWindow | null = null;
 let overlayReady = false;
+let overlayHasAnnotations = false;
 let pendingOverlayPayload: OverlayPayload | null = null;
 let tray: Tray | null = null;
 let serverProcess: ChildProcess | null = null;
@@ -145,6 +146,7 @@ function createCompanionWindow(): void {
 function createOverlayWindow(): void {
   if (overlayWindow && !overlayWindow.isDestroyed()) return;
   overlayReady = false;
+  overlayHasAnnotations = false;
   const bounds = screen.getPrimaryDisplay().bounds;
   overlayWindow = new BrowserWindow({
     x: bounds.x,
@@ -167,7 +169,7 @@ function createOverlayWindow(): void {
   overlayWindow.setIgnoreMouseEvents(true, { forward: true });
   overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   void overlayWindow.loadURL(overlayUrl());
-  overlayWindow.on('closed', () => { overlayWindow = null; overlayReady = false; pendingOverlayPayload = null; });
+  overlayWindow.on('closed', () => { overlayWindow = null; overlayReady = false; overlayHasAnnotations = false; pendingOverlayPayload = null; });
 }
 
 function flushPendingOverlayPayload(): void {
@@ -175,8 +177,9 @@ function flushPendingOverlayPayload(): void {
   const payload = pendingOverlayPayload;
   if (!target || target.isDestroyed() || !overlayReady || !payload) return;
   pendingOverlayPayload = null;
+  overlayHasAnnotations = payload.annotations.length > 0;
   target.webContents.send('heyvex:annotations', payload);
-  if (payload.annotations.length) target.showInactive();
+  if (overlayHasAnnotations) target.showInactive();
   else target.hide();
 }
 
@@ -360,7 +363,7 @@ function registerDesktopControls(): void {
         displayHeight
       };
     } finally {
-      if (overlayWasVisible && overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.showInactive();
+      if (overlayWasVisible && overlayHasAnnotations && overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.showInactive();
     }
   });
 
