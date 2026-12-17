@@ -12,6 +12,19 @@ interface RecentConversation {
   messageCount: number;
 }
 
+const VexMark: React.FC = () => (
+  <span className="vex-pill-mark" aria-hidden="true">
+    <svg viewBox="0 0 32 32" className="vex-pill-avatar">
+      <path d="M5 14 3 4 12 9 M27 14 29 4 20 9" fill="#e99acb" stroke="#b86ac2" strokeWidth="1.5" strokeLinejoin="round"/>
+      <path d="M6 15 Q6 6 16 6 Q26 6 26 15 L23 24 Q16 29 9 24Z" fill="#ffdfe8" stroke="#b86ac2" strokeWidth="1"/>
+      <path d="M6 14 Q6 4 17 4 Q24 4 26 13 Q21 10 17 8 Q13 13 6 14" fill="#f5a1d2"/>
+      <ellipse cx="12" cy="17" rx="2" ry="3" fill="#9360c5"/><ellipse cx="20" cy="17" rx="2" ry="3" fill="#9360c5"/>
+      <circle cx="11.5" cy="16" r=".7" fill="white"/><circle cx="19.5" cy="16" r=".7" fill="white"/>
+      <path d="M14 22 Q16 24 18 22" fill="none" stroke="#bb7896" strokeWidth="1.2" strokeLinecap="round"/>
+    </svg>
+  </span>
+);
+
 const Pill: React.FC = () => {
   const [expanded, setExpanded] = useState(false);
   const [health, setHealth] = useState<Health>({ status: 'offline', keys: [] });
@@ -96,7 +109,7 @@ const Pill: React.FC = () => {
     >
       {!expanded ? (
         <button className="vex-pill-compact" onClick={() => resize(true)} aria-label="Open Vex quick panel" aria-expanded="false">
-          <span className="vex-pill-mark"><span /></span>
+          <VexMark />
           <span className="vex-pill-name">VEX</span>
           <span className="vex-pill-status">{health.status === 'ok' ? 'READY' : 'OFFLINE'}</span>
           <span className="vex-pill-equalizer" aria-hidden="true"><i /><i /><i /><i /></span>
