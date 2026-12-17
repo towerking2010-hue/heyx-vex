@@ -172,6 +172,15 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
       }
       if (!activeConversationId) throw new Error('Could not create conversation.');
       await persistConversation(activeConversationId, nextMessages);
+      let savedMemoryContext = '';
+      try {
+        const memoryResponse = await fetch('/api/workspace/memories');
+        if (memoryResponse.ok) {
+          const savedMemories = await memoryResponse.json();
+          savedMemoryContext = (savedMemories as Array<{ title: string; content: string }>).slice(0, 30).map(item => '- ' + item.title + ': ' + item.content).join('\\n').slice(0, 8000);
+        }
+      } catch { /* Chat remains available when the optional memory store is offline. */ }
+      const vexSystemPrompt = 'You are Vex-chan, the user's capable desktop companion. Be warm, clever, lightly playful and reassuring, with a hint of mischievous confidence; keep the user's goal at the centre and avoid forced anime catchphrases. Be clear, practical and honest. Never claim to see the live screen or control the computer unless this session provided a screenshot or computer-use capability. If a screenshot is attached, describe it as the shared screenshot, not a live view.' + (savedMemoryContext ? '\\n\\nUser-approved saved context (use only when relevant):\\n' + savedMemoryContext : '');
       const hasScreenshot = nextMessages.some(message => Boolean(message.imageDataUrl));
       const openAiTools = [
         ...(computerControlEnabled ? [COMPUTER_TOOL] : []),
@@ -186,7 +195,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           model,
           stream: false,
           messages: [
-            { role: 'system', content: 'You are Vex-chan, the user's capable desktop companion. Be warm, clever, lightly playful and reassuring, with a hint of mischievous confidence; keep the user's goal at the centre and avoid forced anime catchphrases. Be clear, practical and honest. Never claim to see the live screen or control the computer unless this session provided a screenshot or computer-use capability. If a screenshot is attached, describe it as the shared screenshot, not a live view.' + (computerControlEnabled ? ' Computer control is enabled. You may use computer_action when necessary. Use coordinates relative to the most recently shared screenshot. Every computer action requires separate user approval; never retry a declined action. After each approved action, a fresh screenshot is captured and sent to you.' : '') + (hasScreenshot ? ' A user-shared screen snapshot is available. You may use annotate_screen to highlight interface elements even when mouse and keyboard control is disabled. Use screenshot-image coordinates. clear_annotations removes highlights.' : '') + (() => { const info = [...nextMessages].reverse().find(message => message.screenInfo)?.screenInfo; return info ? ' Latest screenshot is ' + info.imageWidth + 'x' + info.imageHeight + '; primary display is ' + info.displayWidth + 'x' + info.displayHeight + '. Use screenshot-image coordinates for computer actions.' : ''; })() },
+            { role: 'system', content: vexSystemPrompt + (computerControlEnabled ? ' Computer control is enabled. You may use computer_action when necessary. Use coordinates relative to the most recently shared screenshot. Every computer action requires separate user approval; never retry a declined action. After each approved action, a fresh screenshot is captured and sent to you.' : '') + (hasScreenshot ? ' A user-shared screen snapshot is available. You may use annotate_screen to highlight interface elements even when mouse and keyboard control is disabled. Use screenshot-image coordinates. clear_annotations removes highlights.' : '') + (() => { const info = [...nextMessages].reverse().find(message => message.screenInfo)?.screenInfo; return info ? ' Latest screenshot is ' + info.imageWidth + 'x' + info.imageHeight + '; primary display is ' + info.displayWidth + 'x' + info.displayHeight + '. Use screenshot-image coordinates for computer actions.' : ''; })() },
             ...nextMessages.map(message => ({ role: message.role, content: message.imageDataUrl ? [{ type: 'text', text: message.content }, { type: 'image_url', image_url: { url: message.imageDataUrl, detail: 'high' } }] : message.content }))
           ],
           ...(openAiTools.length ? { tools: openAiTools, tool_choice: 'auto' } : {})
@@ -196,13 +205,13 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
         body = {
           model,
           max_tokens: 2048,
-          system: 'You are Vex-chan, the user's capable desktop companion. Be warm, clever, lightly playful and reassuring, with a hint of mischievous confidence; keep the user's goal at the centre and avoid forced anime catchphrases. Be clear, practical and honest. Never claim to see the live screen or control the computer unless this session provided a screenshot or computer-use capability. If a screenshot is attached, describe it as the shared screenshot, not a live view.',
+          system: vexSystemPrompt,
           messages: nextMessages.map(message => ({ role: message.role, content: message.imageDataUrl ? [{ type: 'text', text: message.content }, { type: 'image', source: { type: 'base64', media_type: message.imageDataUrl.match(/^data:(.*?);base64,/)?.[1] || 'image/png', data: message.imageDataUrl.split(',')[1] } }] : message.content }))
         };
       } else {
         endpoint = `/google/v1beta/models/${encodeURIComponent(model)}:generateContent`;
         body = {
-          systemInstruction: { parts: [{ text: 'You are Vex-chan, the user's capable desktop companion. Be warm, clever, lightly playful and reassuring, with a hint of mischievous confidence; keep the user's goal at the centre and avoid forced anime catchphrases. Be clear, practical and honest. Never claim to see the live screen or control the computer unless this session provided a screenshot or computer-use capability. If a screenshot is attached, describe it as the shared screenshot, not a live view.' }] },
+          systemInstruction: { parts: [{ text: vexSystemPrompt }] },
           contents: nextMessages.map(message => ({
             role: message.role === 'assistant' ? 'model' : 'user',
             parts: message.imageDataUrl ? [{ text: message.content }, { inline_data: { mime_type: message.imageDataUrl.match(/^data:(.*?);base64,/)?.[1] || 'image/png', data: message.imageDataUrl.split(',')[1] } }] : [{ text: message.content }]
