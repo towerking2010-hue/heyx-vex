@@ -104,12 +104,12 @@ function createCompanionWindow(): void {
 
   const workArea = screen.getPrimaryDisplay().workArea;
   const width = 360;
-  const height = 500;
+  const height = 620;
   companionWindow = new BrowserWindow({
     width,
     height,
     minWidth: 320,
-    minHeight: 420,
+    minHeight: 520,
     x: Math.max(workArea.x, workArea.x + workArea.width - width - 20),
     y: workArea.y + 40,
     show: false,
