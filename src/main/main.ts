@@ -347,7 +347,7 @@ function registerDesktopControls(): void {
       type: 'warning',
       title: 'Enable Vex computer control?',
       message: 'Allow Vex to operate your mouse and keyboard for this session?',
-      detail: 'Every action will require a separate approval. Capture a fresh screen before asking Vex to interact with it. Press Alt + Shift + Escape at any time to stop computer control.',
+      detail: 'Every computer action requires a separate approval. Vex can also draw click-through highlights, circles, arrows, and labels over your desktop. Clear annotations with Alt + Shift + O; press Alt + Shift + Escape at any time to stop computer control. Screen snapshots are sent to your selected AI provider.',
       buttons: ['Enable for this session', 'Cancel'],
       defaultId: 1,
       cancelId: 1,
