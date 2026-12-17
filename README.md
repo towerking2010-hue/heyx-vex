@@ -17,23 +17,27 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 - System text-to-speech playback for assistant replies.
 - Explicit primary-display screenshots sent to the selected multimodal provider.
 - Click-through desktop annotations: circles, rectangles, arrows, and short labels, positioned from screenshot coordinates; clear with Alt + Shift + O.
-- Initial Windows-only computer actions: move, click, scroll, type, and a limited set of key presses.
+- Windows computer actions: move, click, scroll, type, supported keys, bounded drag, and allowlisted modifier shortcuts.
+- Persistent local text-agent task queue with start, pause, resume, cancel, completion, error state, and restart recovery.
+- Editable user memory entries that are included as context in new text-agent tasks.
+- Recurring routines with bounded intervals; due routines enqueue and run text-agent tasks, with a two-task concurrency limit.
+- Original Vex-chan SVG character with pink-lavender hair, violet eyes, cat ears, techwear styling, idle motion, and a matching face avatar in the top-centre pill.
 - OpenAI tool-calling loop for computer actions, with a native approval dialog for each action.
 - Fresh screenshot capture after each approved action, so the model can inspect the result before proposing the next action.
 - Session-level computer-control opt-in and the Alt + Shift + Escape emergency stop.
-- Windows configuration encryption using AES-256-GCM with a master key protected by the current user's DPAPI profile.
+- Windows configuration, conversation history, agent tasks, and memory encryption using AES-256-GCM with a master key protected by the current user's DPAPI profile.
 - CI tests for configuration persistence, key selection, quota enforcement, and computer-action validation.
 
 ## Known gaps
 
 - No continuous live video/screen stream or low-latency real-time audio session yet.
-- Computer use is currently Windows-only and OpenAI tool-calling only; no drag, general hotkeys, multi-monitor targeting, or robust active-window awareness.
+- Computer use is Windows-only and the chat tool-calling loop is currently OpenAI-only. Drag and allowlisted modifier shortcuts are supported; multi-monitor targeting and robust active-window awareness are not.
 - Computer actions are limited to four per assistant turn and require individual approval.
 - Windows input injection may be blocked by Windows integrity-level boundaries when the target app is elevated.
 - Voice input depends on the installed speech-recognition service and may not be available in every Electron/runtime configuration.
-- Conversation text is stored locally as JSON and is not encrypted yet. Screenshots are not saved in conversation history.
+- On Windows, conversation and workspace JSON files are encrypted at rest through DPAPI-protected AES-256-GCM. Non-Windows development currently stores these files as plaintext JSON. Screenshots are not saved in conversation history.
 - Non-Windows configuration currently falls back to local JSON storage rather than OS-backed encryption.
-- Persistent specialised agents, agent-specific memory, long-term user memory, routines, browser automation, connected services, and step-by-step visual walkthroughs are not complete. Current annotations are basic, screenshot-relative overlays without scroll anchoring or multi-monitor support.
+- Background agents currently perform single-turn text tasks through a configured provider; they cannot yet call desktop/browser tools, split work into subagents, or autonomously recover a failed provider request. Saved memory is user-authored and editable, not automatically inferred. Routines enqueue text tasks on a local 30-second scheduler; they do not run while HeyVex is closed. Browser automation, MCP/connected services, and step-by-step visual walkthroughs remain unimplemented. Annotations are screenshot-relative and lack scroll anchoring and multi-monitor support.
 - The new top-centre pill is the primary companion surface, but it is an original HeyVex implementation rather than a pixel-perfect HeyClicky recreation; the old companion component remains as legacy code.
 
 ## Download the Windows desktop app
@@ -95,6 +99,12 @@ On first launch, HeyVex stores writable configuration under Electron's per-user 
 When running the server directly, it uses data/config.json in the project directory. Never commit real API keys. Use data/config.example.json as a reference only.
 
 The conversation-history file is local but currently plaintext. Do not share the app's user-data directory or its contents.
+
+## Agent workspace
+
+Open **Agents & memory** in the desktop workspace to create text-agent tasks, edit saved context, and define recurring routines. Tasks are persisted in the local workspace file and recover to a retryable queued state after an interrupted run. A task uses an enabled OpenAI, Anthropic, or Google provider key and includes the most recent 30 saved memory entries as context. The worker runs at most two tasks concurrently. It is text-only: it does not browse, open files, or operate the desktop. Scheduled routines create these same tasks while the gateway is running.
+
+On Windows, conversation and workspace files are encrypted with AES-256-GCM. The encryption key is protected using Windows DPAPI for the current user account. On non-Windows development platforms, the codec deliberately falls back to plaintext JSON and should not be treated as equivalent protection.
 
 ## Project layout
 
