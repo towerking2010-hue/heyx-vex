@@ -7,6 +7,7 @@ import { ProxyRouter } from './proxy/router';
 import { Config, ProxyRequest } from './types';
 import { ConversationStore } from './conversations/conversation-store';
 import { WorkspaceStore } from './workspace/workspace-store';
+import { ConnectorStore, Connector } from './connectors/connector-store';
 
 const app = express();
 const configPath = process.env.HEYVEX_CONFIG_PATH ||
@@ -16,6 +17,8 @@ const port = Number(process.env.HEYVEX_PORT || configManager.getConfig().port ||
 const localDataCodec = { encode: (value: string) => configManager.encodeLocalData(value), decode: (value: string) => configManager.decodeLocalData(value) };
 const conversationStore = new ConversationStore(path.join(path.dirname(configPath), 'conversations.json'), localDataCodec);
 const workspaceStore = new WorkspaceStore(path.join(path.dirname(configPath), 'workspace.json'), localDataCodec);
+const connectorStore = new ConnectorStore(path.join(path.dirname(configPath), 'connectors.json'), localDataCodec);
+const connectorSessions = new Map<string, string>();
 const activeAgentTasks = new Set<string>();
 const router = new ProxyRouter(configManager.getConfig(), (id, count) => configManager.incrementUsage(id, count));
 
@@ -272,6 +275,70 @@ setInterval(() => {
     console.error('HeyVex routine scheduler error:', error);
   }
 }, 30000);
+
+type McpResult = { result?: any; error?: { message?: string; code?: number } };
+async function mcpRequest(connector: Connector, method: string, params?: unknown, notification = false): Promise<McpResult> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' };
+  if (connector.token) headers.Authorization = 'Bearer ' + connector.token;
+  const session = connectorSessions.get(connector.id);
+  if (session) headers['MCP-Session-Id'] = session;
+  const payload: Record<string, unknown> = { jsonrpc: '2.0', method };
+  if (!notification) payload.id = Date.now();
+  if (params !== undefined) payload.params = params;
+  const response = await fetch(connector.endpoint, { method: 'POST', headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(20000) });
+  const sessionId = response.headers.get('mcp-session-id');
+  if (sessionId) connectorSessions.set(connector.id, sessionId);
+  if (!response.ok) throw new Error('MCP server returned HTTP ' + response.status + '.');
+  if (notification || response.status === 202) return { result: {} };
+  const raw = await response.text();
+  let data: any;
+  try { data = JSON.parse(raw); }
+  catch {
+    const eventData = raw.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).filter(Boolean).pop();
+    if (!eventData) throw new Error('MCP server returned an unsupported response format.');
+    data = JSON.parse(eventData);
+  }
+  if (data.error) throw new Error(data.error.message || 'MCP request failed.');
+  return data;
+}
+async function initializeMcp(connector: Connector): Promise<void> {
+  if (connectorSessions.has(connector.id)) return;
+  await mcpRequest(connector, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'HeyVex', version: appVersion() } });
+  await mcpRequest(connector, 'notifications/initialized', undefined, true);
+}
+app.get('/api/connectors', (_req, res) => res.json(connectorStore.list()));
+app.post('/api/connectors', (req, res) => {
+  try {
+    const connector = connectorStore.add({ name: req.body?.name, endpoint: req.body?.endpoint, token: req.body?.token });
+    res.status(201).json({ id: connector.id, name: connector.name, endpoint: connector.endpoint, enabled: connector.enabled });
+  } catch (error) { res.status(400).json({ error: error instanceof Error ? error.message : 'Could not add connector.' }); }
+});
+app.delete('/api/connectors/:id', (req, res) => {
+  connectorSessions.delete(req.params.id);
+  if (!connectorStore.remove(req.params.id)) { res.status(404).json({ error: 'Connector not found.' }); return; }
+  res.json({ deleted: true });
+});
+app.get('/api/connectors/:id/tools', async (req, res) => {
+  const connector = connectorStore.get(req.params.id);
+  if (!connector || !connector.enabled) { res.status(404).json({ error: 'Connector not found or disabled.' }); return; }
+  try {
+    await initializeMcp(connector);
+    const response = await mcpRequest(connector, 'tools/list', {});
+    res.json(response.result?.tools || []);
+  } catch (error) { res.status(502).json({ error: error instanceof Error ? error.message : 'Could not load connector tools.' }); }
+});
+app.post('/api/connectors/:id/tools/:toolName', async (req, res) => {
+  const connector = connectorStore.get(req.params.id);
+  if (!connector || !connector.enabled) { res.status(404).json({ error: 'Connector not found or disabled.' }); return; }
+  const toolName = String(req.params.toolName || '');
+  if (!/^[a-zA-Z0-9_.-]{1,128}$/.test(toolName)) { res.status(400).json({ error: 'Invalid tool name.' }); return; }
+  try {
+    await initializeMcp(connector);
+    const response = await mcpRequest(connector, 'tools/call', { name: toolName, arguments: req.body?.arguments || {} });
+    res.json(response.result || {});
+  } catch (error) { res.status(502).json({ error: error instanceof Error ? error.message : 'Connector tool call failed.' }); }
+});
+
 app.get('/api/keys', (_req, res) => {
   res.json(configManager.getConfig().apiKeys.map(({ key, ...safe }) => ({ ...safe, configured: Boolean(key) })));
 });
