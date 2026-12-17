@@ -343,16 +343,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
   };
 
   return (
-    <section className="chat-workspace">
-      <header className="chat-heading">
-        <div>
-          <h2>Chat with Vex</h2>
-          <p>Ask questions and work through ideas together.</p>
-        </div>
-        <button className="chat-new-button" onClick={createNewChat} disabled={isLoading}>New chat</button>
-      </header>
-
-      <aside className="chat-history-panel" aria-label="Conversation history">
+    <div className="chat-layout">\n      <aside className="chat-history-panel" aria-label="Conversation history">
         <div className="chat-history-title">Recent conversations</div>
         {historyLoading && <p className="chat-history-empty">Loading history…</p>}
         {!historyLoading && conversations.length === 0 && <p className="chat-history-empty">Your saved chats will appear here.</p>}
@@ -368,6 +359,15 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           ))}
         </div>
       </aside>
+      <section className="chat-workspace">
+      <header className="chat-heading">
+        <div>
+          <h2>Chat with Vex</h2>
+          <p>Ask questions and work through ideas together.</p>
+        </div>
+        <button className="chat-new-button" onClick={createNewChat} disabled={isLoading}>New chat</button>
+      </header>
+
       <div className="chat-controls">
         <label>
           <span>Provider</span>
