@@ -77,3 +77,6 @@
   .chat-history-item { flex: 0 0 165px; min-width: 0; background: rgba(255,255,255,.035); }
   .chat-history-open { padding: 7px; }
 }
+
+.chat-clear-overlay { border: 1px solid rgba(185,160,220,.22); border-radius: 9px; padding: 9px 10px; background: rgba(255,255,255,.04); color: #bdb2d0; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.chat-clear-overlay:hover { border-color: rgba(198,154,255,.45); color: #e8ddff; }
