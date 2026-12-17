@@ -6,6 +6,7 @@ declare global {
       hideCompanion: () => void;
       showWorkspace: () => void;
       toggleCompanion: () => void;
+      captureScreen: () => Promise<{ dataUrl: string; displayName: string }>;
       getVersion: () => Promise<string>;
     };
   }
