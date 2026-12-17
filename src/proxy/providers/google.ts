@@ -27,8 +27,8 @@ export class GoogleProvider {
 
     try {
       const params: Record<string, string> = {
-        key: apiKey.key,
         ...request.params,
+        key: apiKey.key,
       };
 
       const response = await this.client({
@@ -41,7 +41,7 @@ export class GoogleProvider {
 
       return {
         status: response.status,
-        headers: response.headers,
+        headers: Object.fromEntries(Object.entries(response.headers).map(([name, value]) => [name, String(value)])),
         data: response.data,
         usedKey: apiKey.id,
         fallbackUsed: false,
