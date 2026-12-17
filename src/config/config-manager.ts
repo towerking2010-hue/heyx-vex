@@ -158,6 +158,19 @@ export class ConfigManager {
     this.needsEncryptionMigration = false;
   }
 
+  encodeLocalData(plainText: string): string {
+    return process.platform === 'win32' ? JSON.stringify(this.encryptConfig(plainText)) : plainText;
+  }
+
+  decodeLocalData(serialized: string): string {
+    let envelope: Record<string, string>;
+    try { envelope = JSON.parse(serialized) as Record<string, string>; }
+    catch { return serialized; }
+    if (!envelope || typeof envelope !== 'object' || !envelope.__heyvexEncrypted) return serialized;
+    if (envelope.__heyvexEncrypted !== ENCRYPTED_FORMAT) throw new Error('Unsupported HeyVex local data encryption format.');
+    return this.decryptConfig(envelope);
+  }
+
   getConfig(): Config { return this.config; }
 
   getApiKeys(): Config['apiKeys'] {
