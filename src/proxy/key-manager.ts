@@ -23,7 +23,7 @@ export class KeyManager {
 
   getNextKey(provider: string): ApiKey | null {
     const available = this.keys
-      .filter(key => key.provider === provider && key.enabled && key.health !== 'exhausted' && Boolean(key.key))
+      .filter(key => key.provider === provider && key.enabled && key.health !== 'exhausted' && Boolean(key.key) && (key.quota <= 0 || (key.used || 0) < key.quota))
       .sort((a, b) => a.priority - b.priority);
     if (!available.length) return null;
     const index = (this.currentIndex.get(provider) ?? 0) % available.length;
@@ -33,7 +33,7 @@ export class KeyManager {
 
   findFallbackKey(provider: string, excludeKey?: string): ApiKey | null {
     return this.keys
-      .filter(key => key.provider === provider && key.enabled && key.health !== 'exhausted' && Boolean(key.key) && key.id !== excludeKey)
+      .filter(key => key.provider === provider && key.enabled && key.health !== 'exhausted' && Boolean(key.key) && (key.quota <= 0 || (key.used || 0) < key.quota) && key.id !== excludeKey)
       .sort((a, b) => a.priority - b.priority)[0] || null;
   }
 
@@ -59,10 +59,10 @@ export class KeyManager {
     return this.keys.map(key => ({
       id: key.id,
       provider: key.provider,
-      health: key.health || 'healthy',
+      health: key.quota > 0 && (key.used || 0) >= key.quota ? 'exhausted' : (key.health || 'healthy'),
       enabled: key.enabled,
       priority: key.priority,
-      quotaRemaining: key.quota > 0 ? Math.max(0, key.quota - (key.used || 0)) : 0,
+      quotaRemaining: key.quota > 0 ? Math.max(0, key.quota - (key.used || 0)) : -1,
       lastUsed: key.lastUsed || null,
       configured: Boolean(key.key)
     }));
