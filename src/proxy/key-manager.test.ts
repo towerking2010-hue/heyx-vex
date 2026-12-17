@@ -34,6 +34,19 @@ describe('KeyManager', () => {
     expect(manager.findFallbackKey('openai', 'first')?.id).toBe('second');
   });
 
+  it('skips keys that have reached their configured quota', () => {
+    const exhausted = { ...key('quota-key'), quota: 2, used: 2 };
+    const available = { ...key('available-key'), quota: 2, used: 1 };
+    const manager = new KeyManager([exhausted, available]);
+    expect(manager.getNextKey('openai')?.id).toBe('available-key');
+    expect(manager.getStatus().find(item => item.id === 'quota-key')?.health).toBe('exhausted');
+  });
+
+  it('reports zero-quota keys as unlimited', () => {
+    const manager = new KeyManager([key('unlimited')]);
+    expect(manager.getStatus()[0].quotaRemaining).toBe(-1);
+  });
+
   it('does not leak key material in status output', () => {
     const manager = new KeyManager([key('private-key-id', 1, true, 'secret-value')]);
     expect(JSON.stringify(manager.getStatus())).not.toContain('secret-value');
