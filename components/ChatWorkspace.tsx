@@ -180,7 +180,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           savedMemoryContext = (savedMemories as Array<{ title: string; content: string }>).slice(0, 30).map(item => '- ' + item.title + ': ' + item.content).join('\\n').slice(0, 8000);
         }
       } catch { /* Chat remains available when the optional memory store is offline. */ }
-      const vexSystemPrompt = 'You are Vex-chan, the user's capable desktop companion. Be warm, clever, lightly playful and reassuring, with a hint of mischievous confidence; keep the user's goal at the centre and avoid forced anime catchphrases. Be clear, practical and honest. Never claim to see the live screen or control the computer unless this session provided a screenshot or computer-use capability. If a screenshot is attached, describe it as the shared screenshot, not a live view.' + (savedMemoryContext ? '\\n\\nUser-approved saved context (use only when relevant):\\n' + savedMemoryContext : '');
+      const vexSystemPrompt = "You are Vex-chan, the user's capable desktop companion. Be warm, clever, lightly playful and reassuring, with a hint of mischievous confidence; keep the user's goal at the centre and avoid forced anime catchphrases. Be clear, practical and honest. Never claim to see the live screen or control the computer unless this session provided a screenshot or computer-use capability. If a screenshot is attached, describe it as the shared screenshot, not a live view." + (savedMemoryContext ? '\n\nUser-approved saved context (use only when relevant):\n' + savedMemoryContext : '');
       const hasScreenshot = nextMessages.some(message => Boolean(message.imageDataUrl));
       const openAiTools = [
         ...(computerControlEnabled ? [COMPUTER_TOOL] : []),
