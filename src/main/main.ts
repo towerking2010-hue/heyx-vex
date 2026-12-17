@@ -176,6 +176,15 @@ function configurePermissions(): void {
   });
 }
 
+function sendWorkspaceEvent(channel: string, value: string): void {
+  showWorkspace();
+  const target = mainWindow;
+  if (!target) return;
+  const dispatch = () => target.webContents.send(channel, value);
+  if (target.webContents.isLoading()) target.webContents.once('did-finish-load', dispatch);
+  else dispatch();
+}
+
 function describeComputerAction(action: ComputerAction, desktopAction: ComputerAction): string {
   if (action.type === 'move') return 'Move the mouse pointer to desktop position ' + (desktopAction as { x: number }).x + ', ' + (desktopAction as { y: number }).y + '?';
   if (action.type === 'click') return 'Move the pointer and ' + action.button + '-click at desktop position ' + (desktopAction as { x: number }).x + ', ' + (desktopAction as { y: number }).y + '?';
@@ -185,6 +194,17 @@ function describeComputerAction(action: ComputerAction, desktopAction: ComputerA
 }
 
 function registerDesktopControls(): void {
+  ipcMain.on('heyvex:quick-prompt', (_event, prompt: unknown) => {
+    if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 4000) return;
+    sendWorkspaceEvent('heyvex:quick-prompt', prompt.trim());
+  });
+
+  ipcMain.on('heyvex:open-conversation', (_event, id: unknown) => {
+    if (typeof id !== 'string' || !id.trim() || id.length > 80) return;
+    sendWorkspaceEvent('heyvex:open-conversation', id);
+  });
+
+
   ipcMain.on('heyvex:hide-companion', () => companionWindow?.hide());
   ipcMain.on('heyvex:show-workspace', showWindow);
   ipcMain.on('heyvex:toggle-companion', toggleCompanion);
