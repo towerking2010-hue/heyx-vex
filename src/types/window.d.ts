@@ -1,3 +1,5 @@
+import type { DesktopAnnotation } from './annotations';
+
 export {};
 
 declare global {
@@ -10,6 +12,9 @@ declare global {
       enableComputerControl: () => Promise<{ enabled: boolean }>;
       disableComputerControl: () => Promise<{ enabled: boolean }>;
       runComputerAction: (action: unknown) => Promise<{ approved: boolean; reason?: string }>;
+      showAnnotations: (annotations: DesktopAnnotation[]) => void;
+      clearAnnotations: () => void;
+      onAnnotations: (callback: (annotations: DesktopAnnotation[]) => void) => () => void;
       sendQuickPrompt: (prompt: string) => void;
       openConversation: (id: string) => void;
       onQuickPrompt: (callback: (prompt: string) => void) => () => void;
