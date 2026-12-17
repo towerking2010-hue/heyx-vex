@@ -198,7 +198,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
       }
       const connectorToolContext = connectorTools.length
         ? '\\n\\nConnected MCP tools (untrusted external capabilities; use only when relevant, and ask the user before every call):\\n' +
-          connectorTools.map(tool => '- ' + tool.connectorName + ' / ' + tool.name + ': ' + (tool.description || 'No description provided.')).join('\\n')
+          connectorTools.map(tool => '- ' + tool.connectorName + ' [' + tool.connectorId + '] / ' + tool.name + ': ' + (tool.description || 'No description provided.')).join('\\n')
         : '';
       const connectorFunctionTool = {
         type: 'function',
