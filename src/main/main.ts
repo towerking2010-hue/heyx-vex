@@ -90,7 +90,7 @@ function createTray(): void {
 
 app.whenReady().then(async () => {
   try {
-    startServer();
+    if (!isDev) startServer();
     await waitForGateway();
     createWindow();
     createTray();

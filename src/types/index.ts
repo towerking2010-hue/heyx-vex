@@ -31,8 +31,15 @@ export interface Config {
   };
   frellmapi: FrellmapiConfig;
   port: number;
-  anime: { enabled: boolean; characterName: string };
-  failover: { autoRotate: boolean; retryAttempts: number; fallbackDelayMs: number };
+  anime: {
+    enabled: boolean;
+    characterName: string;
+  };
+  failover: {
+    autoRotate: boolean;
+    retryAttempts: number;
+    fallbackDelayMs: number;
+  };
 }
 
 export interface ProxyRequest {
@@ -40,14 +47,14 @@ export interface ProxyRequest {
   endpoint: string;
   method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   headers: Record<string, string>;
-  body?: unknown;
+  body?: any;
   params?: Record<string, string>;
 }
 
 export interface ProxyResponse {
   status: number;
   headers: Record<string, string>;
-  data: unknown;
+  data: any;
   usedKey: string;
   fallbackUsed: boolean;
   latencyMs: number;
@@ -66,9 +73,7 @@ export interface KeyStatus {
   id: string;
   provider: string;
   health: string;
-  enabled: boolean;
   quotaRemaining: number;
   priority: number;
   lastUsed: string | null;
-  configured?: boolean;
 }

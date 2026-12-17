@@ -4,11 +4,11 @@ import express from 'express';
 import cors from 'cors';
 import { ConfigManager } from './config/config-manager';
 import { ProxyRouter } from './proxy/router';
-import { ProxyRequest } from './types';
+import { Config, ProxyRequest } from './types';
 
 const app = express();
 const configPath = process.env.HEYVEX_CONFIG_PATH ||
-  path.join(process.env.HEYVEX_USER_DATA || process.cwd(), 'config.json');
+  path.join(process.env.HEYVEX_USER_DATA || path.join(process.cwd(), 'data'), 'config.json');
 const configManager = new ConfigManager(configPath);
 const router = new ProxyRouter(configManager.getConfig(), (id, count) => configManager.incrementUsage(id, count));
 
@@ -66,7 +66,7 @@ app.get('/api/status', (_req, res) => {
 app.get('/api/config', (_req, res) => res.json(publicConfig()));
 app.put('/api/config', (req, res) => {
   const updates = req.body || {};
-  const safeUpdates: Record<string, unknown> = {};
+  const safeUpdates: Partial<Pick<Config, 'anime' | 'frellmapi'>> = {};
   if (updates.anime && typeof updates.anime === 'object') {
     safeUpdates.anime = {
       enabled: Boolean(updates.anime.enabled),
