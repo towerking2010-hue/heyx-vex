@@ -25,24 +25,22 @@ const ENCRYPTED_FORMAT = 'aes-256-gcm-dpapi-v1';
 
 function protectForCurrentWindowsUser(value: string): string {
   const script = "Add-Type -AssemblyName System.Security; " +
-    "$encoded=[Console]::In.ReadToEnd().Trim(); " +
-    "$plain=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded)); " +
-    "$protected=[System.Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($plain), $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser); " +
+    "$plain=[Text.Encoding]::UTF8.GetBytes([Console]::In.ReadToEnd().Trim()); " +
+    "$protected=[System.Security.Cryptography.ProtectedData]::Protect($plain, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser); " +
     "[Console]::Write([Convert]::ToBase64String($protected))";
   return execFileSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
-    input: Buffer.from(value, 'utf8').toString('base64'),
+    input: value,
     encoding: 'utf8', windowsHide: true, timeout: 10000, maxBuffer: 1024 * 1024
   }).trim();
 }
 
 function unprotectForCurrentWindowsUser(value: string): string {
   const script = "Add-Type -AssemblyName System.Security; " +
-    "$encoded=[Console]::In.ReadToEnd().Trim(); " +
-    "$protected=[Convert]::FromBase64String($encoded); " +
+    "$protected=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()); " +
     "$plain=[System.Security.Cryptography.ProtectedData]::Unprotect($protected, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser); " +
     "[Console]::Write([Convert]::ToBase64String($plain))";
   const decoded = execFileSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
-    input: Buffer.from(value, 'utf8').toString('base64'),
+    input: value,
     encoding: 'utf8', windowsHide: true, timeout: 10000, maxBuffer: 1024 * 1024
   }).trim();
   return Buffer.from(decoded, 'base64').toString('utf8');
