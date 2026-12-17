@@ -3,7 +3,7 @@ import type { Config } from '../src/types';
 
 interface SettingsProps {
   onClose: () => void;
-  config: (Partial<Config> & { frellmapi?: { enabled?: boolean; configured?: boolean } }) | null;
+  config: { anime?: Partial<Config['anime']>; frellmapi?: { enabled?: boolean; configured?: boolean } } | null;
   onSave: () => void;
 }
 
