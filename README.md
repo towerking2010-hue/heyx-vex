@@ -1,8 +1,8 @@
-# HeyVex - AI API Key Rotation Proxy
+# HeyVex 2.0 - AI API Key Rotation Proxy
 
-HeyVex is a 1-to-1 recreation of **HeyClicky** and **Skydive** with an added anime girl interface. It's a lightweight proxy server that manages multiple AI API keys with automatic failover when quotas are exhausted.
+HeyVex is a **desktop application** (Windows/macOS/Linux) that's a 1-to-1 recreation of **HeyClicky** and **Skydive** with an added anime girl interface. It's a lightweight proxy server that manages multiple AI API keys with automatic failover when quotas are exhausted.
 
-![HeyVex Demo](https://raw.githubusercontent.com/yourusername/heyx-vex/main/assets/demo.gif)
+![HeyVex Desktop](https://raw.githubusercontent.com/yourusername/heyx-vex/main/assets/demo.gif)
 
 ## ✨ Features
 
@@ -11,84 +11,107 @@ HeyVex is a 1-to-1 recreation of **HeyClicky** and **Skydive** with an added ani
 - **Frellmapi Integration**: Optional third-party API aggregator support
 - **Anime Character Interface**: Interactive anime girl named Vex that shows status
 - **Web Dashboard**: Clean, modern UI for managing keys and viewing stats
-- **Standalone**: Runs locally on your PC - no external dependencies
+- **Desktop App**: Installable, native Windows/macOS/Linux application
+- **System Tray**: Runs in background with tray icon
 
 ## 🎯 Why HeyVex?
 
 Just like saying "Hey Clicky" and "Skydive" have that satisfying ring, HeyVex gives you that "Hey Vex!" moment every time you use it. The name captures the friendly, helpful nature of the tool while being memorable and fun.
 
-## ⌨️ Keyboard Shortcuts
+## 📥 Installation
+
+### Windows (Dell Latitude E7250 Optimized)
+
+**Option 1: Download Latest Release**
+1. Go to `Releases` on GitHub
+2. Download `HeyVex_Setup_2.0.0.exe`
+3. Run the installer and follow prompts
+4. Launch HeyVex from Start Menu or Desktop shortcut
+
+**Option 2: Build from Source**
+```bash
+# Clone and install
+git clone https://github.com/yourusername/heyx-vex.git
+cd heyx-vex
+npm install
+
+# Configure keys
+cp data/config.example.json data/config.json
+# Edit with your API keys
+
+# Build desktop app
+npm run dist:win
+
+# Find installer at dist/HeyVex_Setup_2.0.0.exe
+```
+
+### macOS
+```bash
+npm run dist:mac
+# Download .dmg from dist/
+```
+
+### Linux
+```bash
+npm run dist:linux
+# Download AppImage or .deb from dist/
+```
+
+## ⌨️ Keyboard Shortcuts (Non-Conflicting)
 
 | Shortcut | Action |
 |----------|--------|
-| **Alt+Shift+V** | Toggle Vex character visibility |
-| **Alt+Shift+S** | Open Settings |
+| **Alt+Shift+V** | Toggle Vex character (show/hide) |
+| **Alt+Shift+S** | Open Settings panel |
 | **Esc** | Close Settings |
-| **F9** | Alternative: Toggle Vex (without mouse) |
+| **F9** | Alternative: Toggle Vex |
 | **F10** | Alternative: Open Settings |
 
-> Note: All keyboard shortcuts avoid conflicts with standard browser shortcuts (Ctrl+C, Ctrl+V, Ctrl+S, etc.)
+> Note: All shortcuts avoid conflicts with standard browser shortcuts
 
 ## 🚀 Quick Start
 
-### Prerequisites
-- Node.js 18+ or npm
-- Your OpenAI/Anthropic/Google API keys
+### First Run
+1. Launch HeyVex (double-click the app or installer)
+2. The dashboard opens automatically in your browser
+3. Or click the tray icon to open the dashboard
 
-### Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/yourusername/heyx-vex.git
-cd heyx-vex
-
-# Install dependencies
-npm install
-
-# Configure your API keys
-cp data/config.example.json data/config.json
-# Edit data/config.json with your API keys
-
-# Start the server
-npm run start
+### Configure Your Keys
+```json
+// Edit data/config.json after first run
+{
+  "apiKeys": [
+    {
+      "id": "openai-primary",
+      "provider": "openai",
+      "key": "sk-your-api-key-here",
+      "quota": 100,
+      "used": 0,
+      "enabled": true,
+      "priority": 1
+    }
+  ]
+}
 ```
 
-### Usage
+## 🖥️ System Requirements
 
-Once running, you can use the proxy at `http://localhost:8080`:
+- **Windows**: 7+ (works great on Dell Latitude E7250 with 4GB RAM)
+- **macOS**: 10.14+
+- **Linux**: Ubuntu 18.04+, Fedora 32+
+- **Node.js**: 18+ (for building)
 
-#### OpenAI Requests
-```bash
-curl -X POST http://localhost:8080/openai/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{"model": "gpt-4", "messages": [{"role": "user", "content": "Hello!"}]}'
-```
+## 🎨 Anime Character - UPGRADED ANIMATIONS
 
-#### Anthropic Requests
-```bash
-curl -X POST http://localhost:8080/anthropic/v1/messages \
-  -H "Content-Type: application/json" \
-  -d '{"model": "claude-3-opus-20240229", "messages": [{"role": "user", "content": "Hello!"}]}'
-```
+Vex features smooth desktop-grade animations:
+- **Breathing** - Idle animation when no requests
+- **Wave** - When a key is selected
+- **Pulse** - During key rotation
+- **Happy dance** - When all keys are healthy
+- **Thinking** - During failover
+- **Sleepy** - When disabled
 
-#### Google/Gemini Requests
-```bash
-curl -X POST http://localhost:8080/google/models/gemini-pro:generateContent \
-  -H "Content-Type: application/json" \
-  -d '{"contents": [{"role": "user", "parts": [{"text": "Hello!"}]}]}'
-```
-
-## 📊 Web Dashboard
-
-Access the web dashboard at `http://localhost:8080` (after starting the server) to:
-
-- View key health status
-- Manage API keys
-- Configure failover settings
-- Toggle Frellmapi integration
-- Customize the anime character
-
-## 🔧 Configuration
+## ⚙️ Configuration
 
 ### config.json Structure
 
@@ -111,12 +134,17 @@ Access the web dashboard at `http://localhost:8080` (after starting the server) 
     "google": { "enabled": true, "baseUrl": "..." }
   },
   "frellmapi": {
-    "enabled": true,
-    "apiKey": "your-frellmapi-key"
+    "enabled": false,
+    "apiKey": ""
   },
   "anime": {
     "enabled": true,
-    "characterName": "Vex"
+    "characterName": "Vex",
+    "animations": {
+      "breathing": true,
+      "waveOnSelect": true,
+      "pulseOnRotate": true
+    }
   },
   "failover": {
     "autoRotate": true,
@@ -134,35 +162,27 @@ Access the web dashboard at `http://localhost:8080` (after starting the server) 
 4. **Automatic Failover**: When a key hits its quota, silently switches to the next one
 5. **Frellmapi Fallback**: If all local keys are exhausted, falls back to Frellmapi (optional)
 
-## 🎨 Anime Character
-
-The anime girl character "Vex" provides visual feedback:
-- **Happy**: All keys are healthy
-- **Excited**: Some keys healthy, some exhausted
-- **Thinking**: Multiple keys exhausted, checking alternatives
-- **Sleepy**: Character is disabled
-
-Vex appears in the top-right corner of the dashboard and can be toggled with **Alt+Shift+V**.
-
 ## 📁 Project Structure
 
 ```
 heyx-vex/
 ├── src/
-│   ├── server.ts              # Express server
+│   ├── main.ts              # Electron main process
+│   ├── server.ts            # Express proxy server
 │   ├── config/
-│   │   └── config-manager.ts  # Configuration handling
+│   │   └── config-manager.ts
 │   ├── proxy/
-│   │   ├── router.ts          # Request routing
-│   │   ├── key-manager.ts     # Key rotation logic
-│   │   └── providers/         # Provider implementations
+│   │   ├── router.ts        # Request routing
+│   │   ├── key-manager.ts   # Key rotation logic
+│   │   └── providers/       # Provider implementations
 │   └── types/
-│       └── index.ts           # TypeScript types
-├── components/                # React frontend
+│       └── index.ts         # TypeScript types
+├── components/              # React frontend
+├── assets/                  # Icons and images
 ├── data/
-│   └── config.example.json    # Example configuration
-├── public/
-│   └── index.html
+│   └── config.example.json
+├── electron-builder.json    # Desktop packaging config
+├── package.json
 └── README.md
 ```
 
@@ -180,7 +200,9 @@ To add a new AI provider:
 
 **Rate limited**: Check the dashboard to see which keys are exhausted
 
-**Connection refused**: Make sure the server is running on port 8080
+**App won't start**: Make sure Node.js 18+ is installed
+
+**Tray icon not showing**: Windows 7+ required for system tray support
 
 ## 📝 License
 
