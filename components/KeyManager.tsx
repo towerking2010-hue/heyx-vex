@@ -78,7 +78,7 @@ const KeyManager: React.FC<KeyManagerProps> = ({ keys, onKeyUpdate }) => {
             <div className="key-body">
               <div className="key-stat">
                 <span className="stat-label">Quota Remaining</span>
-                <span className="stat-value">{Math.max(0, key.quotaRemaining)}</span>
+                <span className="stat-value">{key.quotaRemaining < 0 ? 'Unlimited' : Math.max(0, key.quotaRemaining)}</span>
               </div>
 
               <div className="priority-control">
@@ -90,7 +90,7 @@ const KeyManager: React.FC<KeyManagerProps> = ({ keys, onKeyUpdate }) => {
                   <option value={1}>1 (Primary)</option>
                   <option value={2}>2 (Fallback)</option>
                   <option value={3}>3 (Backup)</option>
-                  <option value={4}>4 (Disable)</option>
+                  <option value={4}>4 (Low)</option>
                 </select>
               </div>
             </div>
