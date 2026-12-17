@@ -168,13 +168,13 @@ function registerDesktopControls(): void {
     const primaryDisplay = screen.getPrimaryDisplay();
     const sources = await desktopCapturer.getSources({
       types: ['screen'],
-      thumbnailSize: { width: 1600, height: 900 }
+      thumbnailSize: { width: 1280, height: 720 }
     });
     const source = sources.find(item => item.display_id === String(primaryDisplay.id)) || sources[0];
     if (!source || source.thumbnail.isEmpty()) {
       throw new Error('HeyVex could not capture the selected display. Check your operating-system screen recording permissions.');
     }
-    return { dataUrl: source.thumbnail.toDataURL(), displayName: source.name };
+    return { dataUrl: 'data:image/jpeg;base64,' + source.thumbnail.toJPEG(78).toString('base64'), displayName: source.name };
   });
 
   const registered = globalShortcut.register('Alt+Shift+V', toggleCompanion);
