@@ -308,7 +308,11 @@ function registerDesktopControls(): void {
     sendWorkspaceEvent('heyvex:open-conversation', id);
   });
 
-  ipcMain.on('heyvex:overlay-ready', () => { overlayReady = true; flushPendingOverlayPayload(); });
+  ipcMain.on('heyvex:overlay-ready', event => {
+    if (!overlayWindow || event.sender !== overlayWindow.webContents) return;
+    overlayReady = true;
+    flushPendingOverlayPayload();
+  });
 
   ipcMain.handle('heyvex:show-annotations', (_event, rawAnnotations: unknown) => {
     const capture = lastScreenCapture;
