@@ -6,7 +6,6 @@ contextBridge.exposeInMainWorld('heyvex', {
   setCompanionExpanded: (expanded: boolean) => ipcRenderer.send('heyvex:companion-expanded', expanded),
   showWorkspace: () => ipcRenderer.send('heyvex:show-workspace'),
   toggleCompanion: () => ipcRenderer.send('heyvex:toggle-companion'),
-  setCompanionExpanded: (expanded: boolean) => ipcRenderer.send('heyvex:companion-expanded', expanded),
   captureScreen: () => ipcRenderer.invoke('heyvex:capture-screen') as Promise<{ dataUrl: string; displayName: string; imageWidth: number; imageHeight: number; displayWidth: number; displayHeight: number }>,
   enableComputerControl: () => ipcRenderer.invoke('heyvex:enable-computer-control') as Promise<{ enabled: boolean }>,
   disableComputerControl: () => ipcRenderer.invoke('heyvex:disable-computer-control') as Promise<{ enabled: boolean }>,
