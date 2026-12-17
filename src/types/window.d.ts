@@ -12,6 +12,7 @@ declare global {
       enableComputerControl: () => Promise<{ enabled: boolean }>;
       disableComputerControl: () => Promise<{ enabled: boolean }>;
       runComputerAction: (action: unknown) => Promise<{ approved: boolean; reason?: string }>;
+      notifyOverlayReady: () => void;
       showAnnotations: (annotations: DesktopAnnotation[]) => Promise<{ shown: boolean; count: number }>;
       clearAnnotations: () => void;
       onAnnotations: (callback: (payload: OverlayPayload) => void) => () => void;
