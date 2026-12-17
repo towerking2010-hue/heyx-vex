@@ -1,23 +1,15 @@
-# Dependencies
 node_modules/
-
-# Production build
 dist/
-
-# Local config
+release/
+coverage/
+*.log
 data/config.json
-
-# Environment variables
 .env
-.env.local
-.env.*.local
-
-# IDE
+.env.*
+!.env.example
 .vscode/
 .idea/
-*.swp
-*.swo
-
-# OS
 .DS_Store
 Thumbs.db
+*.swp
+*.swo

@@ -2,126 +2,75 @@ import { ApiKey } from '../types';
 
 export class KeyManager {
   private keys: ApiKey[];
-  private currentIndex: Map<string, number>;
+  private currentIndex = new Map<string, number>();
 
   constructor(keys: ApiKey[]) {
     this.keys = keys;
-    this.currentIndex = new Map();
-    keys.forEach(k => {
-      this.currentIndex.set(k.provider, 0);
-    });
+    keys.forEach(key => this.currentIndex.set(key.provider, 0));
   }
 
-  /**
-   * Get the next available key for a provider
-   * Implements round-robin with health-aware rotation
-   */
   getNextKey(provider: string): ApiKey | null {
-    const providerKeys = this.keys
-      .filter(k => k.provider === provider && k.enabled && k.health !== 'exhausted')
+    const available = this.keys
+      .filter(key => key.provider === provider && key.enabled && key.health !== 'exhausted' && Boolean(key.key))
       .sort((a, b) => a.priority - b.priority);
-
-    if (providerKeys.length === 0) {
-      return null;
-    }
-
-    const currentIndex = this.currentIndex.get(provider) ?? 0;
-    const nextIndex = currentIndex % providerKeys.length;
-    this.currentIndex.set(provider, nextIndex + 1);
-
-    return providerKeys[nextIndex];
+    if (!available.length) return null;
+    const index = (this.currentIndex.get(provider) ?? 0) % available.length;
+    this.currentIndex.set(provider, index + 1);
+    return available[index];
   }
 
-  /**
-   * Find a healthy backup key when primary fails
-   */
   findFallbackKey(provider: string, excludeKey?: string): ApiKey | null {
-    const fallbackKeys = this.keys
-      .filter(k =>
-        k.provider === provider &&
-        k.enabled &&
-        k.health !== 'exhausted' &&
-        k.id !== excludeKey
-      )
-      .sort((a, b) => a.priority - b.priority);
-
-    return fallbackKeys.length > 0 ? fallbackKeys[0] : null;
+    return this.keys
+      .filter(key => key.provider === provider && key.enabled && key.health !== 'exhausted' && Boolean(key.key) && key.id !== excludeKey)
+      .sort((a, b) => a.priority - b.priority)[0] || null;
   }
 
-  /**
-   * Mark a key as exhausted when quota is reached
-   */
+  incrementUsage(keyId: string, count = 1): void {
+    const key = this.keys.find(item => item.id === keyId);
+    if (!key) return;
+    key.used = (key.used || 0) + count;
+    key.lastUsed = new Date().toISOString();
+  }
+
   markExhausted(keyId: string): void {
-    const key = this.keys.find(k => k.id === keyId);
-    if (key) {
-      key.health = 'exhausted';
-    }
+    const key = this.keys.find(item => item.id === keyId);
+    if (key) key.health = 'exhausted';
   }
 
-  /**
-   * Mark a key as healthy again
-   */
   markHealthy(keyId: string): void {
-    const key = this.keys.find(k => k.id === keyId);
-    if (key) {
-      key.health = 'healthy';
-    }
+    const key = this.keys.find(item => item.id === keyId);
+    if (key) key.health = 'healthy';
   }
 
-  /**
-   * Check if any key is available for a provider
-   */
   hasAvailableKey(provider: string): boolean {
-    return this.keys.some(k =>
-      k.provider === provider &&
-      k.enabled === true &&
-      k.health !== 'exhausted'
-    );
+    return this.keys.some(key => key.provider === provider && key.enabled && key.health !== 'exhausted' && Boolean(key.key));
   }
 
-  /**
-   * Get all keys for a provider
-   */
   getKeys(provider: string): ApiKey[] {
-    return this.keys.filter(k => k.provider === provider);
+    return this.keys.filter(key => key.provider === provider);
   }
 
-  /**
-   * Get all keys sorted by priority
-   */
   getAllKeysSorted(): ApiKey[] {
-    return [...this.keys].sort((a, b) => {
-      // Primary sort: enabled vs disabled
-      if (a.enabled !== b.enabled) {
-        return a.enabled ? -1 : 1;
-      }
-      // Secondary sort: exhaustion status
-      if (a.health === 'exhausted' && b.health !== 'exhausted') return 1;
-      if (b.health === 'exhausted' && a.health !== 'exhausted') return -1;
-      // Tertiary sort: priority
-      return b.priority - a.priority;
-    });
+    return [...this.keys].sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.priority - b.priority);
   }
 
-  /**
-   * Get status of all keys
-   */
-  getStatus(): { id: string; provider: string; health: string; quotaRemaining: number }[] {
-    return this.keys.map(k => ({
-      id: k.id,
-      provider: k.provider,
-      health: k.health || 'healthy',
-      quotaRemaining: Math.max(0, (k.quota || 0) - (k.used || 0)),
+  getStatus() {
+    return this.keys.map(key => ({
+      id: key.id,
+      provider: key.provider,
+      health: key.health || 'healthy',
+      enabled: key.enabled,
+      priority: key.priority,
+      quotaRemaining: key.quota > 0 ? Math.max(0, key.quota - (key.used || 0)) : 0,
+      lastUsed: key.lastUsed || null,
+      configured: Boolean(key.key)
     }));
   }
 
-  /**
-   * Reset all keys (useful for testing)
-   */
   reset(): void {
-    this.keys.forEach(k => {
-      k.used = 0;
-      k.health = 'healthy';
+    this.keys.forEach(key => {
+      key.used = 0;
+      key.health = 'healthy';
     });
   }
 }

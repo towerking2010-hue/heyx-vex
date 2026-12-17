@@ -1,160 +1,102 @@
-import { app, BrowserWindow, Tray, Menu, ipcMain } from 'electron';
+import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage } from 'electron';
 import path from 'path';
-import { exec } from 'child_process';
-import { promisify } from 'util';
-
-const execAsync = promisify(exec);
-const isDev = !app.isPackaged;
+import { fork, ChildProcess } from 'child_process';
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
-let serverProcess: ReturnType<typeof exec> | null = null;
+let serverProcess: ChildProcess | null = null;
+let isQuitting = false;
 
-// Create system tray icon
-function createTray() {
-  const iconPath = path.join(__dirname, '../../assets/vex-icon.png');
-  tray = new Tray(iconPath);
+const isDev = !app.isPackaged;
+const rendererUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:3000';
 
-  const contextMenu = Menu.buildFromTemplate([
-    { label: 'Show HeyVex', click: () => restoreWindow() },
-    { type: 'separator' },
-    { label: 'Open Dashboard', click: () => openDashboard() },
-    { label: 'Quit', click: () => app.quit() }
-  ]);
+function getAssetPath(name: string): string {
+  return path.join(app.getAppPath(), 'assets', name);
+}
 
-  tray.setContextMenu(contextMenu);
-  tray.setToolTip('Hey Vex - AI API Key Rotation Proxy');
+function startServer(): void {
+  const serverPath = path.join(__dirname, '../server.js');
+  const userDataPath = app.getPath('userData');
+  serverProcess = fork(serverPath, [], {
+    env: { ...process.env, HEYVEX_USER_DATA: userDataPath },
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc']
+  });
+  serverProcess.stdout?.on('data', data => console.log(`[HeyVex server] ${data}`));
+  serverProcess.stderr?.on('data', data => console.error(`[HeyVex server] ${data}`));
+  serverProcess.on('exit', (code) => {
+    if (!isQuitting && code !== 0) console.error(`HeyVex server exited with code ${code}`);
+  });
+}
 
-  tray.on('click', () => {
-    if (mainWindow?.isVisible()) {
-      mainWindow.hide();
-    } else {
-      restoreWindow();
+function createWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1180,
+    height: 800,
+    minWidth: 760,
+    minHeight: 560,
+    show: false,
+    title: 'HeyVex',
+    icon: getAssetPath('icon.png'),
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
     }
   });
-}
 
-// Restore main window
-function restoreWindow() {
-  if (mainWindow) {
-    mainWindow.show();
-    mainWindow.setAlwaysOnTop(true);
-    setTimeout(() => {
-      mainWindow?.setAlwaysOnTop(false);
-    }, 500);
-  }
-}
-
-// Open dashboard
-function openDashboard() {
-  if (mainWindow) {
-    mainWindow.show();
-    mainWindow.webContents?.navigate('http://localhost:3000');
-  } else {
-    require('electron').shell.openExternal('http://localhost:3000');
-  }
-}
-
-// Start backend server
-async function startServer() {
-  const serverPath = isDev
-    ? path.join(__dirname, '../../src/server.ts')
-    : path.join(app.getAppPath(), 'dist/server.js');
-
-  return new Promise<void>((resolve, reject) => {
-    serverProcess = exec(`node "${serverPath}"`, (error) => {
-      if (error) {
-        console.error('Server error:', error);
-        reject(error);
-      }
-    });
-    serverProcess.stdout?.on('data', (data) => console.log(data.toString()));
-    serverProcess.stderr?.on('data', (data) => console.error(data.toString()));
-    setTimeout(resolve, 2000);
-  });
-}
-
-// Stop backend server
-function stopServer() {
-  if (serverProcess) {
-    serverProcess.kill();
-    serverProcess = null;
-  }
-}
-
-// Create main window
-function createWindow() {
-  mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
-    minWidth: 800,
-    minHeight: 600,
-    webPreferences: {
-      webSecurity: true,
-      nodeIntegration: false,
-      contextIsolation: true,
-      disableBlinkFeatures: 'Auxclick'
-    },
-    icon: path.join(__dirname, '../../assets/vex-icon.png'),
-    title: 'HeyVex - AI API Key Rotation Proxy'
-  });
-
-  // Load development or production
   if (isDev) {
-    mainWindow.loadURL('http://localhost:3000');
-    mainWindow.webContents?.openDevTools({ mode: 'none' });
+    void mainWindow.loadURL(rendererUrl);
+    mainWindow.webContents.openDevTools({ mode: 'detach' });
   } else {
-    mainWindow.loadFile(path.join(__dirname, '../../index.html'));
+    void mainWindow.loadFile(path.join(app.getAppPath(), 'dist/renderer/index.html'));
   }
 
-  mainWindow.on('close', (event) => {
-    if (!app.isQuitting) {
+  mainWindow.once('ready-to-show', () => mainWindow?.show());
+  mainWindow.on('close', event => {
+    if (!isQuitting) {
       event.preventDefault();
       mainWindow?.hide();
     }
   });
-
-  mainWindow.on('closed', () => {
-    mainWindow = null;
-  });
+  mainWindow.on('closed', () => { mainWindow = null; });
 }
 
-// App event handlers
-function setupIPC() {
-  ipcMain.handle('get-app-version', () => app.getVersion());
-  ipcMain.handle('get-app-path', () => app.getAppPath());
-  ipcMain.on('minimize', () => mainWindow?.minimize());
-  ipcMain.on('maximize', () => {
-    if (mainWindow?.isMaximized()) {
-      mainWindow.unmaximize();
-    } else {
-      mainWindow?.maximize();
-    }
-  });
+function showWindow(): void {
+  if (!mainWindow) createWindow();
+  mainWindow?.show();
+  mainWindow?.focus();
 }
 
-// App lifecycle
-app.whenReady().then(async () => {
-  try {
-    await startServer();
-    createWindow();
-    createTray();
-    setupIPC();
-
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow();
-    });
-  } catch (error) {
-    console.error('Failed to start app:', error);
+function createTray(): void {
+  const icon = nativeImage.createFromPath(getAssetPath('icon.png'));
+  if (icon.isEmpty()) {
+    console.warn('Tray icon missing; continuing without a tray icon.');
+    return;
   }
-});
+  tray = new Tray(icon);
+  tray.setToolTip('HeyVex');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Show HeyVex', click: showWindow },
+    { type: 'separator' },
+    { label: 'Quit', click: () => app.quit() }
+  ]));
+  tray.on('click', showWindow);
+}
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
+app.whenReady().then(() => {
+  startServer();
+  createWindow();
+  createTray();
+  ipcMain.handle('heyvex:version', () => app.getVersion());
+  app.on('activate', showWindow);
 });
 
 app.on('before-quit', () => {
-  stopServer();
+  isQuitting = true;
+  serverProcess?.kill();
+  serverProcess = null;
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin' && !tray) app.quit();
 });

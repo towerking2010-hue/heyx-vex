@@ -4,42 +4,25 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
+    host: '127.0.0.1',
     port: 3000,
+    strictPort: true,
     proxy: {
-      '/api': {
-        target: 'http://localhost:8080',
-        changeOrigin: true,
-      },
-      '/openai': {
-        target: 'http://localhost:8080',
-        changeOrigin: true,
-      },
-      '/anthropic': {
-        target: 'http://localhost:8080',
-        changeOrigin: true,
-      },
-      '/google': {
-        target: 'http://localhost:8080',
-        changeOrigin: true,
-      },
-    },
+      '/api': { target: 'http://127.0.0.1:8080', changeOrigin: true },
+      '/openai': { target: 'http://127.0.0.1:8080', changeOrigin: true },
+      '/anthropic': { target: 'http://127.0.0.1:8080', changeOrigin: true },
+      '/google': { target: 'http://127.0.0.1:8080', changeOrigin: true }
+    }
   },
   build: {
-    outDir: 'dist',
-    sourcemap: true,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom'],
-        },
-      },
-    },
+    outDir: 'dist/renderer',
+    emptyOutDir: true,
+    sourcemap: false
   },
   resolve: {
     alias: {
       '@': '/src',
-      '@components': '/components',
-      '@assets': '/assets',
-    },
-  },
+      '@components': '/components'
+    }
+  }
 })
