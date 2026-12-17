@@ -6,6 +6,7 @@ declare global {
   interface Window {
     heyvex: {
       hideCompanion: () => void;
+      setCompanionExpanded: (expanded: boolean) => void;
       showWorkspace: () => void;
       toggleCompanion: () => void;
       setCompanionExpanded: (expanded: boolean) => void;
