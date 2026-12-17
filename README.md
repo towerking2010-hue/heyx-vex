@@ -2,7 +2,7 @@
 
 HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intended direction combines a persistent desktop character and computer-use assistant with a local service that connects to multiple AI providers.
 
-**Current repository status:** early foundation / work in progress. The local gateway and dashboard are the most developed parts. Voice conversations, screen understanding, reliable computer-use automation, and a polished always-available companion are not yet complete. Do not treat the current app as a finished HeyClicky or Skydive replacement.
+**Current repository status:** active implementation / work in progress. The desktop shell, separate floating companion, local provider gateway, chat workspace, basic dictation, system speech playback, and explicit single-screen snapshots are implemented and CI-verified. Continuous live screen perception, computer-use actions, persistent agent sessions, long-term memory, scheduled routines, and service integrations are not yet complete. Do not treat the current app as a finished HeyClicky or Skydive replacement.
 
 ## Current foundation
 
@@ -11,7 +11,7 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 - Local Express gateway for OpenAI, Anthropic, and Google-compatible routes.
 - API-key storage, priority selection, usage counters, and basic failover scaffolding.
 - Optional Frellmapi fallback integration.
-- Vex character dashboard component.
+- Separate always-on-top Vex companion window with a global summon/hide shortcut\n- Text chat through user-provided OpenAI, Anthropic, or Google API keys\n- Browser/system speech dictation where supported, plus system text-to-speech playback\n- User-triggered primary-display snapshots sent to the selected multimodal provider\n- Vex character component used by the floating companion.
 
 ## Requirements
 
