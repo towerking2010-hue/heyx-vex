@@ -1,0 +1,150 @@
+import React, { useEffect, useRef, useState } from 'react';
+import './Pill.css';
+
+interface Health {
+  status: 'ok' | 'offline';
+  keys?: Array<{ id: string; provider: string; enabled: boolean; configured: boolean; health: string }>;
+}
+
+interface RecentConversation {
+  id: string;
+  title: string;
+  messageCount: number;
+}
+
+const Pill: React.FC = () => {
+  const [expanded, setExpanded] = useState(false);
+  const [health, setHealth] = useState<Health>({ status: 'offline', keys: [] });
+  const [recent, setRecent] = useState<RecentConversation[]>([]);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const collapseTimer = useRef<number | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const resize = (next: boolean) => {
+    setExpanded(next);
+    window.heyvex.setCompanionExpanded(next);
+  };
+
+  const expand = () => {
+    if (collapseTimer.current !== null) window.clearTimeout(collapseTimer.current);
+    collapseTimer.current = null;
+    if (!expanded) resize(true);
+  };
+
+  const scheduleCollapse = () => {
+    if (collapseTimer.current !== null) window.clearTimeout(collapseTimer.current);
+    collapseTimer.current = window.setTimeout(() => {
+      resize(false);
+      collapseTimer.current = null;
+    }, 650);
+  };
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const [healthResponse, historyResponse] = await Promise.all([
+          fetch('/api/health'),
+          fetch('/api/conversations')
+        ]);
+        if (healthResponse.ok && active) setHealth(await healthResponse.json());
+        if (historyResponse.ok && active) setRecent((await historyResponse.json()).slice(0, 3));
+      } catch {
+        if (active) setHealth({ status: 'offline', keys: [] });
+      }
+    };
+    void refresh();
+    const interval = window.setInterval(() => void refresh(), 7000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      if (collapseTimer.current !== null) window.clearTimeout(collapseTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (expanded) {
+      const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 120);
+      return () => window.clearTimeout(focusTimer);
+    }
+  }, [expanded]);
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const prompt = draft.trim();
+    if (!prompt || busy) return;
+    setBusy(true);
+    window.heyvex.sendQuickPrompt(prompt);
+    setDraft('');
+    window.setTimeout(() => setBusy(false), 350);
+    resize(false);
+  };
+
+  const keys = health.keys || [];
+  const available = keys.filter(key => key.enabled && key.configured && key.health !== 'exhausted').length;
+
+  return (
+    <main
+      className={`vex-pill-root ${expanded ? 'is-expanded' : 'is-compact'}`}
+      onMouseEnter={expand}
+      onMouseLeave={scheduleCollapse}
+      onFocusCapture={expand}
+      onBlurCapture={event => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) scheduleCollapse();
+      }}
+    >
+      {!expanded ? (
+        <button className="vex-pill-compact" onClick={() => resize(true)} aria-label="Open Vex quick panel" aria-expanded="false">
+          <span className="vex-pill-mark"><span /></span>
+          <span className="vex-pill-name">VEX</span>
+          <span className="vex-pill-status">{health.status === 'ok' ? 'READY' : 'OFFLINE'}</span>
+          <span className="vex-pill-equalizer" aria-hidden="true"><i /><i /><i /><i /></span>
+        </button>
+      ) : (
+        <section className="vex-pill-panel" aria-label="Vex quick workspace">
+          <header className="vex-pill-header">
+            <div className="vex-pill-brand">
+              <span className="vex-pill-mark"><span /></span>
+              <div><strong>VEX</strong><small>{health.status === 'ok' ? 'At your service' : 'Gateway offline'}</small></div>
+            </div>
+            <div className="vex-pill-header-actions">
+              <span className={`vex-pill-live ${health.status}`}>{health.status === 'ok' ? '● Online' : '● Offline'}</span>
+              <button type="button" onClick={() => window.heyvex.showWorkspace()} title="Open full workspace" aria-label="Open full workspace">↗</button>
+              <button type="button" onClick={() => resize(false)} title="Collapse Vex" aria-label="Collapse Vex">⌃</button>
+            </div>
+          </header>
+          <form className="vex-pill-compose" onSubmit={submit}>
+            <input
+              ref={inputRef}
+              value={draft}
+              onChange={event => setDraft(event.target.value)}
+              placeholder="Ask Vex anything…"
+              maxLength={4000}
+              aria-label="Ask Vex"
+            />
+            <button type="submit" disabled={!draft.trim() || busy} aria-label="Send to Vex">↑</button>
+          </form>
+          <div className="vex-pill-shortcuts">
+            <button type="button" onClick={() => { void window.heyvex.captureScreen().then(() => window.heyvex.showWorkspace()).catch(() => window.heyvex.showWorkspace()); }}>◎ Capture screen</button>
+            <button type="button" onClick={() => window.heyvex.showWorkspace()}>Open workspace ↗</button>
+            <span>{available} provider key{available === 1 ? '' : 's'} ready</span>
+          </div>
+          <div className="vex-pill-recent">
+            <div className="vex-pill-section-title">RECENT</div>
+            {recent.length === 0
+              ? <p>No conversations yet. Start with a question above.</p>
+              : recent.map(item => (
+                <button type="button" key={item.id} onClick={() => window.heyvex.openConversation(item.id)}>
+                  <span>{item.title}</span><small>{item.messageCount} messages</small>
+                </button>
+              ))}
+          </div>
+          <footer className="vex-pill-footer"><span>Alt + Shift + V</span><span>HeyVex · {available ? 'Ready' : 'Add a provider key in workspace'}</span></footer>
+        </section>
+      )}
+    </main>
+  );
+};
+
+export default Pill;
