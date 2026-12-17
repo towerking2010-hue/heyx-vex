@@ -36,14 +36,17 @@ export interface Routine {
 }
 interface WorkspaceData { tasks: AgentTask[]; memories: MemoryEntry[]; routines: Routine[]; }
 
+export interface WorkspaceDataCodec { encode(value: string): string; decode(value: string): string; }
+
 export class WorkspaceStore {
   private data: WorkspaceData;
-  constructor(private readonly filePath: string) { this.data = this.load(); }
+  constructor(private readonly filePath: string, private readonly codec?: WorkspaceDataCodec) { this.data = this.load(); }
 
   private load(): WorkspaceData {
     try {
       if (!fs.existsSync(this.filePath)) return { tasks: [], memories: [], routines: [] };
-      const parsed = JSON.parse(fs.readFileSync(this.filePath, 'utf8')) as Partial<WorkspaceData>;
+      const serialized = fs.readFileSync(this.filePath, 'utf8');
+      const parsed = JSON.parse(this.codec ? this.codec.decode(serialized) : serialized) as Partial<WorkspaceData>;
       return {
         tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
         memories: Array.isArray(parsed.memories) ? parsed.memories : [],
@@ -57,7 +60,8 @@ export class WorkspaceStore {
   private persist(): void {
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
     const temp = this.filePath + '.tmp';
-    fs.writeFileSync(temp, JSON.stringify(this.data, null, 2), { mode: 0o600 });
+    const serialized = JSON.stringify(this.data, null, 2);
+    fs.writeFileSync(temp, this.codec ? this.codec.encode(serialized) : serialized, { mode: 0o600 });
     fs.renameSync(temp, this.filePath);
   }
 
