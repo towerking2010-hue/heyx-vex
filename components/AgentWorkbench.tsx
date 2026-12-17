@@ -19,7 +19,7 @@ const AgentWorkbench: React.FC = () => {
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [taskTitle, setTaskTitle] = useState('');
   const [taskInstruction, setTaskInstruction] = useState('');
-  const [agentName, setAgentName] = useState('Vex');
+  const [agentName, setAgentName] = useState('Vex-chan');
   const [memoryTitle, setMemoryTitle] = useState('');
   const [memoryContent, setMemoryContent] = useState('');
   const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
