@@ -443,7 +443,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
       <section className="chat-workspace">
       <header className="chat-heading">
         <div>
-          <h2>Chat with Vex</h2>
+          <h2>Chat with Vex-chan</h2>
           <p>Ask questions and work through ideas together.</p>
         </div>
         <button className="chat-new-button" onClick={createNewChat} disabled={isLoading}>New chat</button>
@@ -489,7 +489,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
             </div>
           </article>
         ))}
-        {isLoading && <div className="chat-thinking" role="status"><span /><span /><span /> Vex is thinking…</div>}
+        {isLoading && <div className="chat-thinking" role="status"><span /><span /><span /> Vex-chan is thinking…</div>}
       </div>
 
       {error && <div className="chat-error" role="alert">{error}</div>}
@@ -500,7 +500,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ keys, onOpenSettings }) =
           value={draft}
           onChange={event => setDraft(event.target.value)}
           onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }}
-          placeholder={availableKeys.length ? 'Message Vex…' : 'Add a provider key to start chatting'}
+          placeholder={availableKeys.length ? 'Message Vex-chan…' : 'Add a provider key to start chatting'}
           rows={3}
           aria-label="Message Vex"
         />
