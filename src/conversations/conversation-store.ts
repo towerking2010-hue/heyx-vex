@@ -70,7 +70,7 @@ export class ConversationStore {
     return this.conversations.find(item => item.id === id);
   }
 
-  saveMessages(id: string, messages: Array<Partial<StoredMessage> & { role: string; content: string }>): Conversation | undefined {
+  saveMessages(id: string, messages: Array<{ id?: string; role: string; content: string; createdAt?: string }>): Conversation | undefined {
     const conversation = this.get(id);
     if (!conversation) return undefined;
     if (!Array.isArray(messages) || messages.length > 500) throw new Error('A conversation can contain at most 500 messages.');
