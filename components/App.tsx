@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import KeyManagerComponent from './KeyManager';
 import SettingsComponent from './Settings';
 import Companion from './Companion';
+import ChatWorkspace from './ChatWorkspace';
 import './App.css';
 
 const App: React.FC = () => {
@@ -9,6 +10,7 @@ const App: React.FC = () => {
   const [config, setConfig] = useState<any>(null);
   const [health, setHealth] = useState<any>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [activeTab, setActiveTab] = useState<'chat' | 'providers'>('chat');
 
   const fetchHealth = useCallback(async () => {
     try {
@@ -38,14 +40,22 @@ const App: React.FC = () => {
         <p className="subtitle">Desktop companion foundation</p>
         <div className="header-actions"><button className="settings-btn" onClick={() => window.heyvex.toggleCompanion()}>Show Vex</button><button className="settings-btn" onClick={() => setShowSettings(true)}>Settings</button></div>
       </header>
+      <nav className="workspace-tabs" aria-label="Workspace sections">
+        <button className={activeTab === 'chat' ? 'active' : ''} onClick={() => setActiveTab('chat')}>Chat</button>
+        <button className={activeTab === 'providers' ? 'active' : ''} onClick={() => setActiveTab('providers')}>Providers & keys</button>
+      </nav>
       <main className="main">
-        <section className="dashboard">
-          <h2>Provider keys</h2>
-          <KeyManagerComponent keys={keys} onKeyUpdate={fetchHealth} />
-          <p className="gateway-status" role="status">
-            Gateway: {health?.status === 'ok' ? 'Connected' : 'Not connected'}
-          </p>
-        </section>
+        {activeTab === 'chat' ? (
+          <ChatWorkspace keys={keys} onOpenSettings={() => setShowSettings(true)} />
+        ) : (
+          <section className="dashboard">
+            <h2>Provider keys</h2>
+            <KeyManagerComponent keys={keys} onKeyUpdate={fetchHealth} />
+            <p className="gateway-status" role="status">
+              Gateway: {health?.status === 'ok' ? 'Connected' : 'Not connected'}
+            </p>
+          </section>
+        )}
       </main>
       {showSettings && <SettingsComponent onClose={() => setShowSettings(false)} config={config} onSave={fetchHealth} />}
     </div>
