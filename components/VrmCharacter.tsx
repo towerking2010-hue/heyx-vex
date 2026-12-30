@@ -68,6 +68,7 @@ const expressionForState: Partial<Record<CompanionState, string>> = {
 
 const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', quality = 'high', reducedMotion = false }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const vrmRef = useRef<any>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [modelBlob, setModelBlob] = useState<Blob | null>(null);
   const [modelLoaded, setModelLoaded] = useState(false);
@@ -123,6 +124,9 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
       if (document.visibilityState === 'hidden') return;
       const delta = Math.min(clock.getDelta(), 0.05);
       if (vrmInstance) {
+        const blinkPhase = clock.elapsedTime % 4.1;
+        const blink = blinkPhase > 3.88 ? Math.sin(((blinkPhase - 3.88) / 0.22) * Math.PI) : 0;
+        if (vrmInstance.expressionManager?.getExpression('blink')) vrmInstance.expressionManager.setValue('blink', blink);
         if (!reducedMotion) {
           vrmInstance.scene.position.y = modelBaseY + Math.sin(clock.elapsedTime * 1.15) * 0.012;
           vrmInstance.scene.rotation.y = Math.sin(clock.elapsedTime * 0.42) * 0.035;
@@ -151,6 +155,7 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
         }
         vrmInstance = gltf.userData.vrm;
         if (!vrmInstance) throw new Error('This file is not a supported VRM model.');
+        vrmRef.current = vrmInstance;
         VRMUtils.rotateVRM0(vrmInstance);
         scene.add(vrmInstance.scene);
 
@@ -168,10 +173,6 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
         camera.far = height * 20;
         camera.updateProjectionMatrix();
 
-        const expression = expressionForState[state];
-        if (expression && vrmInstance.expressionManager?.getExpression(expression)) {
-          vrmInstance.expressionManager.setValue(expression, 0.65);
-        }
         setLoadError('');
         setModelLoaded(true);
         setMessage('Avatar loaded locally');
@@ -195,13 +196,27 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
       window.cancelAnimationFrame(frame);
       resizeObserver?.disconnect();
       if (vrmInstance?.scene) {
+        if (vrmRef.current === vrmInstance) vrmRef.current = null;
         scene.remove(vrmInstance.scene);
         VRMUtils.deepDispose(vrmInstance.scene);
       }
       renderer?.dispose();
       renderer = null;
     };
-  }, [modelBlob, quality, reducedMotion, state]);
+  }, [modelBlob, quality, reducedMotion]);
+
+  useEffect(() => {
+    const manager = vrmRef.current?.expressionManager;
+    if (!manager) return;
+    const knownExpressions = new Set(Object.values(expressionForState));
+    knownExpressions.add('aa');
+    for (const expression of knownExpressions) {
+      if (manager.getExpression(expression)) manager.setValue(expression, 0);
+    }
+    const selected = expressionForState[state];
+    if (selected && manager.getExpression(selected)) manager.setValue(selected, 0.65);
+    if (state === 'speaking' && manager.getExpression('aa')) manager.setValue('aa', 0.28);
+  }, [state, modelLoaded]);
 
   const chooseModel = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
