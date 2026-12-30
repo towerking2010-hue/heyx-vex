@@ -162,3 +162,5 @@ HeyVex has no mandatory paid AI subscription. Add a key for a supported native p
 ## MCP connectors
 
 Open **Connectors** in the workspace to register an MCP Streamable HTTP server, optionally with a Bearer token, discover its tools, and run a tool explicitly. Only add services you trust. Connector tools may read, modify, or delete information in the connected service. HeyVex does not execute downloaded plugin code: this first connector layer speaks the MCP HTTP protocol and keeps tool execution behind a user click. Connector credentials are included in the Windows-encrypted workspace vault. The chat agent does not yet autonomously select or call these connector tools.
+
+<!-- CI validation branch: source is identical to feat/vexchan-vrm-integration. -->
