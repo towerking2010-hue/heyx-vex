@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AnimeCharacter from './AnimeCharacter';
+import VrmCharacter from './VrmCharacter';
 import './Companion.css';
 
 interface RecentConversation { id: string; title: string; messageCount: number; }
@@ -60,7 +61,7 @@ const Companion: React.FC = () => {
       </header>
       <section className="companion-presence">
         <div className="companion-character">
-          <AnimeCharacter enabled={character?.enabled ?? true} characterName={character?.characterName ?? 'Vex-chan'} keys={keys} compact />
+          <VrmCharacter fallback={<AnimeCharacter enabled={character?.enabled ?? true} characterName={character?.characterName ?? 'Vex-chan'} keys={keys} compact />} />
         </div>
         <h1>{character?.characterName || 'Vex-chan'}</h1>
         <p>Your desktop companion</p>

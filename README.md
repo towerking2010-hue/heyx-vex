@@ -23,12 +23,18 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 - Editable user memory entries that are included as context in new text-agent tasks.
 - MCP Streamable HTTP connector registry with encrypted credential storage on Windows, endpoint validation, tool discovery, and explicit user-initiated tool calls.
 - Recurring routines with bounded intervals; due routines enqueue and run text-agent tasks, with a two-task concurrency limit.
-- Original Vex-chan SVG character with pink-lavender hair, violet eyes, cat ears, techwear styling, idle motion, and a matching face avatar in the top-centre pill.
+- Original SVG Vex-chan remains the fallback character. The floating companion now has an optional local VRM renderer with a user-selected avatar stored in browser-local IndexedDB; models are not downloaded, committed, or sent to AI providers.
 - OpenAI tool-calling loop for computer actions, with a native approval dialog for each action.
 - Fresh screenshot capture after each approved action, so the model can inspect the result before proposing the next action.
 - Session-level computer-control opt-in and the Alt + Shift + Escape emergency stop.
 - Windows configuration, conversation history, agent tasks, and memory encryption using AES-256-GCM with a master key protected by the current user's DPAPI profile.
 - CI tests for configuration persistence, key selection, quota enforcement, and computer-action validation.
+
+## Vex-chan local VRM avatar
+
+The expanded HeyVex Island greeting includes a **Load VRM** control. Choose a `.vrm` file from your PC; HeyVex stores that file locally in the companion's IndexedDB and loads it in a transparent Three.js canvas. The model is not uploaded to GitHub, sent to an AI provider, or included in the installer. You can replace it at any time with **Change model**. If loading fails or WebGL is unavailable, the existing SVG character remains the fallback. The collapsed Island remains separate from the avatar; the VRM appears only when the Island panel is expanded.
+
+The renderer uses `@pixiv/three-vrm` and applies the VRM 0.x orientation correction, so the first local MIKKE test model can be tried without converting or redistributing it. This feature still needs a real Windows test with MIKKE and a separate VRM 1.0 model before it can be called verified. See [the integration requirements](docs/VEXCHAN_VRM_INTEGRATION.md).
 
 ## Known gaps
 
