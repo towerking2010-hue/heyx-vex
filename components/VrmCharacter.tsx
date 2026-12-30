@@ -104,6 +104,14 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
     let vrmInstance: any = null;
     let resizeObserver: ResizeObserver | null = null;
     const scene = new THREE.Scene();
+    const ambientLight = new THREE.HemisphereLight(0xffffff, 0x665577, 1.35);
+    scene.add(ambientLight);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
+    keyLight.position.set(-1.5, 2.5, 3.5);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0x9c8cff, 0.45);
+    fillLight.position.set(2, 1.2, -2);
+    scene.add(fillLight);
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
     camera.position.set(0, 1.25, 3.8);
     const clock = new THREE.Clock();
