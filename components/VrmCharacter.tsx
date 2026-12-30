@@ -175,6 +175,9 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
         setMessage('Avatar loaded locally');
         animate();
       } catch (error) {
+        resizeObserver?.disconnect();
+        renderer?.dispose();
+        renderer = null;
         if (!disposed) {
           setModelLoaded(false);
           setMessage(error instanceof Error ? error.message : 'Could not load this VRM model.');
