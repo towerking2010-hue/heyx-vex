@@ -74,6 +74,7 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
   const [modelName, setModelName] = useState('');
   const [message, setMessage] = useState('Choose a local VRM model');
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -171,6 +172,7 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
         if (expression && vrmInstance.expressionManager?.getExpression(expression)) {
           vrmInstance.expressionManager.setValue(expression, 0.65);
         }
+        setLoadError('');
         setModelLoaded(true);
         setMessage('Avatar loaded locally');
         animate();
@@ -180,7 +182,9 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
         renderer = null;
         if (!disposed) {
           setModelLoaded(false);
-          setMessage(error instanceof Error ? error.message : 'Could not load this VRM model.');
+          const reason = error instanceof Error ? error.message : 'Could not load this VRM model.';
+          setLoadError(reason);
+          setMessage(reason);
         }
       }
     };
@@ -212,6 +216,7 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
       return;
     }
     setBusy(true);
+    setLoadError('');
     setMessage('Saving model locally…');
     try {
       await saveModelLocally(file);
@@ -233,7 +238,7 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
       <button className="vex-vrm-select" type="button" disabled={busy} onClick={() => fileInputRef.current?.click()}>
         {busy ? 'Saving…' : modelLoaded ? 'Change model' : 'Load VRM'}
       </button>
-      <span className="vex-vrm-status" title={modelName}>{message}</span>
+      <span className={`vex-vrm-status ${loadError ? 'has-error' : ''}`} title={modelName}>{message}</span>
     </div>
   );
 };
