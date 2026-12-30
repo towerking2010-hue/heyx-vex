@@ -32,7 +32,7 @@ HeyVex is a Windows-first desktop AI companion and local AI gateway. Its intende
 
 ## Vex-chan local VRM avatar
 
-The floating companion includes a **Load VRM** control. Choose a `.vrm` file from your PC; HeyVex stores that file locally in the companion's IndexedDB and loads it in a transparent Three.js canvas. The model is not uploaded to GitHub, sent to an AI provider, or included in the installer. You can replace it at any time with **Change model**. If loading fails or WebGL is unavailable, the existing SVG character remains the fallback.
+The expanded HeyVex Island greeting includes a **Load VRM** control. Choose a `.vrm` file from your PC; HeyVex stores that file locally in the companion's IndexedDB and loads it in a transparent Three.js canvas. The model is not uploaded to GitHub, sent to an AI provider, or included in the installer. You can replace it at any time with **Change model**. If loading fails or WebGL is unavailable, the existing SVG character remains the fallback. The collapsed Island remains separate from the avatar; the VRM appears only when the Island panel is expanded.
 
 The renderer uses `@pixiv/three-vrm` and applies the VRM 0.x orientation correction, so the first local MIKKE test model can be tried without converting or redistributing it. This feature still needs a real Windows test with MIKKE and a separate VRM 1.0 model before it can be called verified. See [the integration requirements](docs/VEXCHAN_VRM_INTEGRATION.md).
 
