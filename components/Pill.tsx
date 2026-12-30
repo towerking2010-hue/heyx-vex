@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './Pill.css';
 import AnimeCharacter from './AnimeCharacter';
+import VrmCharacter from './VrmCharacter';
 
 interface Health {
   status: 'ok' | 'offline';
@@ -129,7 +130,7 @@ const Pill: React.FC = () => {
             </div>
           </header>
           <div className="vex-pill-greeting">
-            <AnimeCharacter enabled={true} characterName="Vex-chan" keys={keys} compact />
+            <VrmCharacter fallback={<AnimeCharacter enabled={true} characterName="Vex-chan" keys={keys} compact />} />
             <div><strong>I'm here.</strong><span>What are we tackling today?</span></div>
           </div>
           <form className="vex-pill-compose" onSubmit={submit}>
