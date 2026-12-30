@@ -1,0 +1,237 @@
+import React, { ChangeEvent, ReactNode, useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+import './VrmCharacter.css';
+
+type CompanionState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'happy' | 'surprised' | 'confused' | 'sad' | 'error' | 'sleeping' | 'pointing' | 'celebrating';
+
+interface VrmCharacterProps {
+  fallback: ReactNode;
+  state?: CompanionState;
+  quality?: 'high' | 'low';
+  reducedMotion?: boolean;
+}
+
+const DB_NAME = 'heyvex-vexchan-model';
+const STORE_NAME = 'models';
+const MODEL_KEY = 'active-model';
+
+function openModelDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('Could not open local avatar storage.'));
+  });
+}
+
+async function readSavedModel(): Promise<Blob | null> {
+  const database = await openModelDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = database.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(MODEL_KEY);
+      request.onsuccess = () => resolve(request.result instanceof Blob ? request.result : null);
+      request.onerror = () => reject(request.error || new Error('Could not read the saved avatar.'));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+async function saveModelLocally(file: File): Promise<void> {
+  const database = await openModelDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, 'readwrite');
+      transaction.objectStore(STORE_NAME).put(file, MODEL_KEY);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error('Could not save the avatar locally.'));
+      transaction.onabort = () => reject(transaction.error || new Error('Avatar storage was interrupted.'));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+const expressionForState: Partial<Record<CompanionState, string>> = {
+  happy: 'happy',
+  celebrating: 'happy',
+  surprised: 'surprised',
+  confused: 'relaxed',
+  sad: 'sad',
+  error: 'angry',
+  sleeping: 'relaxed'
+};
+
+const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', quality = 'high', reducedMotion = false }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [modelBlob, setModelBlob] = useState<Blob | null>(null);
+  const [modelLoaded, setModelLoaded] = useState(false);
+  const [modelName, setModelName] = useState('');
+  const [message, setMessage] = useState('Choose a local VRM model');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    readSavedModel().then(blob => {
+      if (active && blob) {
+        setModelBlob(blob);
+        setModelName('Saved local avatar');
+        setMessage('Loading saved avatar…');
+      }
+    }).catch(error => {
+      if (active) setMessage(error instanceof Error ? error.message : 'Local avatar storage is unavailable.');
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !modelBlob) {
+      setModelLoaded(false);
+      return;
+    }
+
+    let disposed = false;
+    let frame = 0;
+    let renderer: THREE.WebGLRenderer | null = null;
+    let vrmInstance: any = null;
+    let resizeObserver: ResizeObserver | null = null;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
+    camera.position.set(0, 1.25, 3.8);
+    const clock = new THREE.Clock();
+
+    const resize = () => {
+      if (!renderer || !canvas.clientWidth || !canvas.clientHeight) return;
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    };
+
+    const animate = () => {
+      if (disposed || !renderer) return;
+      frame = window.requestAnimationFrame(animate);
+      if (document.visibilityState === 'hidden') return;
+      const delta = Math.min(clock.getDelta(), 0.05);
+      if (vrmInstance) {
+        if (!reducedMotion) {
+          vrmInstance.scene.position.y = Math.sin(clock.elapsedTime * 1.15) * 0.012;
+          vrmInstance.scene.rotation.y = Math.sin(clock.elapsedTime * 0.42) * 0.035;
+        }
+        vrmInstance.update(delta);
+      }
+      renderer.render(scene, camera);
+    };
+
+    const load = async () => {
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: quality === 'high', powerPreference: 'low-power' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.5 : 1));
+        renderer.setClearColor(0x000000, 0);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        resize();
+        resizeObserver = new ResizeObserver(resize);
+        resizeObserver.observe(canvas);
+
+        const loader = new GLTFLoader();
+        loader.register(parser => new VRMLoaderPlugin(parser));
+        const gltf = await loader.parseAsync(await modelBlob.arrayBuffer(), '');
+        if (disposed) {
+          if (gltf.userData.vrm?.scene) VRMUtils.deepDispose(gltf.userData.vrm.scene);
+          return;
+        }
+        vrmInstance = gltf.userData.vrm;
+        if (!vrmInstance) throw new Error('This file is not a supported VRM model.');
+        VRMUtils.rotateVRM0(vrmInstance);
+        scene.add(vrmInstance.scene);
+
+        const bounds = new THREE.Box3().setFromObject(vrmInstance.scene);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        vrmInstance.scene.position.x -= center.x;
+        vrmInstance.scene.position.y -= bounds.min.y;
+        vrmInstance.scene.position.z -= center.z;
+        const height = Math.max(size.y, 1);
+        camera.position.set(0, height * 0.53, height * 2.9);
+        camera.lookAt(0, height * 0.48, 0);
+        camera.near = Math.max(0.01, height / 100);
+        camera.far = height * 20;
+        camera.updateProjectionMatrix();
+
+        const expression = expressionForState[state];
+        if (expression && vrmInstance.expressionManager?.getExpression(expression)) {
+          vrmInstance.expressionManager.setValue(expression, 0.65);
+        }
+        setModelLoaded(true);
+        setMessage('Avatar loaded locally');
+        animate();
+      } catch (error) {
+        if (!disposed) {
+          setModelLoaded(false);
+          setMessage(error instanceof Error ? error.message : 'Could not load this VRM model.');
+        }
+      }
+    };
+
+    void load();
+    return () => {
+      disposed = true;
+      window.cancelAnimationFrame(frame);
+      resizeObserver?.disconnect();
+      if (vrmInstance?.scene) {
+        scene.remove(vrmInstance.scene);
+        VRMUtils.deepDispose(vrmInstance.scene);
+      }
+      renderer?.dispose();
+      renderer = null;
+    };
+  }, [modelBlob, quality, reducedMotion, state]);
+
+  const chooseModel = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.vrm')) {
+      setMessage('Please choose a .vrm file.');
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setMessage('The model is larger than the 100 MB safety limit.');
+      return;
+    }
+    setBusy(true);
+    setMessage('Saving model locally…');
+    try {
+      await saveModelLocally(file);
+      setModelName(file.name);
+      setModelBlob(file);
+      setMessage('Loading model…');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not save this model.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="vex-vrm-root">
+      {modelLoaded
+        ? <canvas ref={canvasRef} className="vex-vrm-canvas" aria-label="Vex-chan 3D avatar" />
+        : <div className="vex-vrm-fallback">{fallback}</div>}
+      <input ref={fileInputRef} className="vex-vrm-file" type="file" accept=".vrm,model/gltf-binary" onChange={chooseModel} />
+      <button className="vex-vrm-select" type="button" disabled={busy} onClick={() => fileInputRef.current?.click()}>
+        {busy ? 'Saving…' : modelLoaded ? 'Change model' : 'Load VRM'}
+      </button>
+      <span className="vex-vrm-status" title={modelName}>{message}</span>
+    </div>
+  );
+};
+
+export default VrmCharacter;
