@@ -1,0 +1,60 @@
+.vex-vrm-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.vex-vrm-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.vex-vrm-canvas.is-hidden { visibility: hidden; }
+.vex-vrm-canvas.is-visible { visibility: visible; }
+.vex-vrm-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.vex-vrm-fallback .anime-character { pointer-events: none; }
+.vex-vrm-file { display: none; }
+.vex-vrm-select {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 3;
+  padding: 5px 9px;
+  border: 1px solid rgba(190, 160, 255, .3);
+  border-radius: 8px;
+  color: #e8ddff;
+  background: rgba(24, 19, 37, .82);
+  font: 600 10px/1.2 Inter, ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+  opacity: .78;
+  transition: opacity .15s ease, background .15s ease;
+}
+.vex-vrm-select:hover { opacity: 1; background: rgba(75, 55, 112, .94); }
+.vex-vrm-select:disabled { cursor: wait; opacity: .5; }
+.vex-vrm-status {
+  position: absolute;
+  left: 6px;
+  right: 88px;
+  bottom: 9px;
+  z-index: 2;
+  overflow: hidden;
+  color: rgba(223, 214, 239, .68);
+  font: 9px/1.2 Inter, ui-sans-serif, system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
