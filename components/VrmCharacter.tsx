@@ -105,6 +105,7 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
     camera.position.set(0, 1.25, 3.8);
     const clock = new THREE.Clock();
+    let modelBaseY = 0;
 
     const resize = () => {
       if (!renderer || !canvas.clientWidth || !canvas.clientHeight) return;
@@ -122,7 +123,7 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
       const delta = Math.min(clock.getDelta(), 0.05);
       if (vrmInstance) {
         if (!reducedMotion) {
-          vrmInstance.scene.position.y = Math.sin(clock.elapsedTime * 1.15) * 0.012;
+          vrmInstance.scene.position.y = modelBaseY + Math.sin(clock.elapsedTime * 1.15) * 0.012;
           vrmInstance.scene.rotation.y = Math.sin(clock.elapsedTime * 0.42) * 0.035;
         }
         vrmInstance.update(delta);
@@ -157,6 +158,7 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
         const center = bounds.getCenter(new THREE.Vector3());
         vrmInstance.scene.position.x -= center.x;
         vrmInstance.scene.position.y -= bounds.min.y;
+        modelBaseY = vrmInstance.scene.position.y;
         vrmInstance.scene.position.z -= center.z;
         const height = Math.max(size.y, 1);
         camera.position.set(0, height * 0.53, height * 2.9);
@@ -222,9 +224,8 @@ const VrmCharacter: React.FC<VrmCharacterProps> = ({ fallback, state = 'idle', q
 
   return (
     <div className="vex-vrm-root">
-      {modelLoaded
-        ? <canvas ref={canvasRef} className="vex-vrm-canvas" aria-label="Vex-chan 3D avatar" />
-        : <div className="vex-vrm-fallback">{fallback}</div>}
+      <canvas ref={canvasRef} className={`vex-vrm-canvas ${modelLoaded ? 'is-visible' : 'is-hidden'}`} aria-label="Vex-chan 3D avatar" />
+      {!modelLoaded && <div className="vex-vrm-fallback">{fallback}</div>}
       <input ref={fileInputRef} className="vex-vrm-file" type="file" accept=".vrm,model/gltf-binary" onChange={chooseModel} />
       <button className="vex-vrm-select" type="button" disabled={busy} onClick={() => fileInputRef.current?.click()}>
         {busy ? 'Saving…' : modelLoaded ? 'Change model' : 'Load VRM'}
